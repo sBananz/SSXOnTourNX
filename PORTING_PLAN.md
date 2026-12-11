@@ -10,7 +10,8 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
 - [x] Step 2: PC build. Boots, menus, races (Elise, Alpine Assault) play through; a long
       session ran clean after the module-binding fix.
 - [~] Step 3: Switch build. `build_switch.sh` makes dist/switch/ssxot/ssxot.nro (devkitPro in
-      Docker, GL ES 3.2 on Mesa); not yet run on hardware.
+      Docker, GL ES 3.2 on Mesa). Runs on hardware: menus, races, Switch controls and prompts.
+      A heavy Quick Play race runs at about 13 fps (see Speed).
 - [ ] Step 4: stock-clock performance, saves, 16:9, audio check, installer/release.
 
 ## Game-specific mechanisms
@@ -21,6 +22,36 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
   an import table at 0x803CEFA0. `tools/abk_modules.py` (DOL_FIXUP) patches and appends
   the 120 distinct bank modules at 0x81800000; the runtime binds loaded copies by content.
 - Built with GCC/SN ProDG (no `_rom_copy_info`, GCC-style `.ctors`).
+
+## Controls and button prompts
+- The pad is Nintendo-labelled (CMakeLists.txt `PAD_MAP`): Switch A/B/X/Y press the pad's
+  A/B/X/Y, L and R the pad's L and R, ZL the pad's Z, ZR the pad's L+R together, - is X.
+- The game's riding controls are a text script on the disc, `data/config/input.cfg` and
+  `input2.cfg` (control schemes 1 and 2). `tools/disc_files.py` writes edited copies from
+  the user's image into `disc_files/`, which the runtime reads in place of the disc's:
+  B jump, Y boost/tweak (tap to recover), A handplant, X reset, grabs R L ZL ZR (the
+  game's Trick1-4: R, L, Z, R+L). Z no longer changes camera or toggles frame stepping.
+  Menus were already A select / B back (the Flash-style screens' AptNext/AptPrevious);
+  the code-drawn menus' back moved from Y to B.
+- Button prompts are 32x32 textures (green A, red B, grey X and Y). `tools/button_icons.py`
+  draws Switch buttons at 4x into `textures/<hash>.rgba`, which the runtime swaps in.
+  Hashes come from `GCN_TEXDUMP` (tex_<id>_<hash>.png). Z, L, R and Start icons not yet
+  seen in a dump.
+
+## Speed (Switch)
+- Benchmark: an unpaced replay (`--fast`) of a recorded race, the race's frames over host
+  seconds from the `[clock] virtual` lines (GCN_CLOCKLOG). A paced replay cannot run faster
+  than the session it was recorded in, so it hides gains. `tools/switch_run.sh` with
+  `GCN_EXIT_AFTER_REPLAY` runs it unattended; `GCN_PROFILE=-` streams a profile in the log.
+- 2026-12-11, race of saves/inputs/20261211-185732 (frames 2570-3630): 12.6 fps; 13.1 with
+  the inline RAM fast path for guest loads and stores.
+- Where the time goes: the guest's own code, about 70% of the main thread plus about 20% on
+  the audio thread (one runs at a time). The GPU side (front end, transform, render) is
+  idle most of the time. The profile is flat across thousands of guest functions: the cost
+  is the translation's per-instruction overhead, not a hot spot. A `restrict` CPU pointer
+  in the generated functions (so guest registers can stay in host registers) changed
+  nothing measurable (13.2). Next: what the generated code does per instruction (CR and
+  XER updates, the clock count at back edges, float conversions).
 
 ## Reproducing
 1. `tools/setup.sh` (gcn-recomp + patch), put `SSX On Tour.iso` (GXOE69) in the root.

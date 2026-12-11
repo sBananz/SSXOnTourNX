@@ -12,3 +12,8 @@ if (-not (Test-Path build/build.ninja)) {
 }
 ninja -C build @args
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
+# The riding controls and the Switch-style button prompts, beside the game (the runtime
+# reads disc_files/ and textures/ from its working directory).
+python tools/disc_files.py "$PSScriptRoot\SSX On Tour.iso" disc_files
+python tools/button_icons.py textures
+if ($LASTEXITCODE -ne 0) { Write-Warning "no button prompts: pip install pillow" }

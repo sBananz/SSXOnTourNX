@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Switch button prompts: draws a Switch button over each of the game's GameCube button
+icons, as replacement textures (the runtime's GCN_TEXTURES, default textures/ beside the
+game). Drawn here from shapes and a system font; nothing is taken from the game.
+
+  python tools/button_icons.py <out dir>
+
+ICONS names each icon texture by its hash (GCN_TEXDUMP's tex_<id>_<hash>.png, GCN_TEXLOG)
+and the Switch button that now presses that pad button (CMakeLists.txt, PAD_MAP): the
+pad's A, B, X, Y are the Switch's A, B, X, Y, Z is ZL, L and R are L and R, Start is +.
+The style follows the Switch's own prompts: dark round face buttons with white letters,
+rounded rectangles for the shoulders. Drawn SCALE times the icon's size, for sharpness.
+"""
+import os
+import sys
+
+# tools/dis.py would shadow the standard library's dis, which PIL imports.
+sys.path = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+
+SCALE = 4
+
+# hash -> (Switch button, icon size)
+ICONS = {
+    0x7640cf547ee42b1b: ("A", (32, 32)),  # the green A
+    0x81dc0d646bd44b0b: ("B", (32, 32)),  # the red B
+    0xf7100d75849db439: ("X", (32, 32)),  # the grey X
+    0xa5f1be6676a168de: ("Y", (32, 32)),  # the grey Y
+}
+
+FONTS = ["arialbd.ttf", "C:/Windows/Fonts/arialbd.ttf", "DejaVuSans-Bold.ttf",
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
+
+
+def font(px):
+    for f in FONTS:
+        try:
+            return ImageFont.truetype(f, px)
+        except OSError:
+            pass
+    return ImageFont.load_default(px)
+
+
+def centred_text(d, box, text, px, fill):
+    f = font(px)
+    l, t, r, b = d.textbbox((0, 0), text, font=f)
+    x = (box[0] + box[2]) / 2 - (l + r) / 2
+    y = (box[1] + box[3]) / 2 - (t + b) / 2
+    d.text((x, y), text, font=f, fill=fill)
+
+
+def draw(button, w, h):
+    W, H = w * SCALE, h * SCALE
+    # Drawn at twice the size again and reduced, for smooth edges.
+    S = 2
+    im = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    dark, rim, white = (40, 40, 44, 255), (235, 235, 235, 255), (255, 255, 255, 255)
+    m = int(min(W, H) * S * 0.06)
+    if button in ("A", "B", "X", "Y", "+", "-"):
+        side = min(W, H) * S - 2 * m
+        x0, y0 = (W * S - side) // 2, (H * S - side) // 2
+        box = (x0, y0, x0 + side, y0 + side)
+        d.ellipse(box, fill=rim)
+        inset = max(2, side // 14)
+        d.ellipse((box[0] + inset, box[1] + inset, box[2] - inset, box[3] - inset), fill=dark)
+        if button in ("+", "-"):
+            c, arm, th = (box[0] + box[2]) / 2, side * 0.26, side * 0.09
+            d.rectangle((c - arm, (box[1] + box[3]) / 2 - th, c + arm, (box[1] + box[3]) / 2 + th), fill=white)
+            if button == "+":
+                cy = (box[1] + box[3]) / 2
+                d.rectangle((c - th, cy - arm, c + th, cy + arm), fill=white)
+        else:
+            centred_text(d, box, button, int(side * 0.62), white)
+    else:  # L R ZL ZR: a rounded rectangle, as wide as the icon allows
+        bw = W * S - 2 * m
+        bh = min(H * S - 2 * m, int(bw * 0.62))
+        x0, y0 = m, (H * S - bh) // 2
+        box = (x0, y0, x0 + bw, y0 + bh)
+        r = bh // 3
+        d.rounded_rectangle(box, r, fill=rim)
+        inset = max(2, bh // 14)
+        d.rounded_rectangle((box[0] + inset, box[1] + inset, box[2] - inset, box[3] - inset), r - inset, fill=dark)
+        centred_text(d, box, button, int(bh * (0.62 if len(button) == 1 else 0.5)), white)
+    return im.resize((W, H), Image.LANCZOS)
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    for h, (button, (w, hgt)) in ICONS.items():
+        im = draw(button, w, hgt)
+        with open(os.path.join(out, "%016x.rgba" % h), "wb") as f:
+            f.write(im.tobytes())
+        im.save(os.path.join(out, "%016x.png" % h))  # to look at; the runtime reads .rgba
+    print("wrote %d icons to %s" % (len(ICONS), out))
+
+
+if __name__ == "__main__":
+    main()

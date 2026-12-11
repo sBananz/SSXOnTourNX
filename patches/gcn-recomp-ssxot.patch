@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 1/2] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/10] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 2/2] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/10] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -574,6 +574,2281 @@ index cfe5815..2810a49 100644
  #else
  #include <csignal>
  #endif
+-- 
+2.56.1.windows.1
+
+
+From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 10:55:40 +0100
+Subject: [PATCH 03/10] Switch: crash handler via libnx exception hook
+ (pc/lr/callers as module offsets, then the fault report)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/platform.cpp | 58 +++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 57 insertions(+), 1 deletion(-)
+
+diff --git a/runtime/platform.cpp b/runtime/platform.cpp
+index b53e53b..7d259f0 100644
+--- a/runtime/platform.cpp
++++ b/runtime/platform.cpp
+@@ -253,7 +253,63 @@ void plat_watchdog(int seconds, int exit_code) {
+ void plat_exit_now(int code) { _exit(code); }
+ void plat_relaunch(char**) {}  // no exec: a reset handler on Switch restarts in-process or exits
+ 
+-void plat_install_crash_handlers(void (*)(), void (*)(const void*, int)) {}
++// No signals: a crash reaches libnx's exception hook, on its own stack, with the faulting
++// thread's registers. Code addresses are printed as offsets into the module that holds
++// them (the executable's text starts its module, so these are what addr2line wants on the
++// .elf), the frame-pointer chain is walked for the callers, and the runtime's fault
++// report (the guest's threads) follows, as on the desktop.
++static void (*g_sw_on_fault)(const void*, int);
++static std::atomic<bool> g_sw_faulted{false};
++
++extern "C" {
++alignas(16) u8 __nx_exception_stack[0x8000];
++u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
++u32 __nx_exception_ignoredebug = 1;  // report even under a debugger-less homebrew launch
++
++static void sw_print_code_addr(const char* what, u64 a) {
++    MemoryInfo mi = {};
++    u32 page = 0;
++    if (a && R_SUCCEEDED(svcQueryMemory(&mi, &page, a)) && (mi.type & 0xFF) == MemType_CodeStatic)
++        fprintf(stderr, "  %-4s %016lx  (module %010lx + 0x%lx)\n", what, (unsigned long)a, (unsigned long)mi.addr,
++                (unsigned long)(a - mi.addr));
++    else
++        fprintf(stderr, "  %-4s %016lx\n", what, (unsigned long)a);
++}
++
++void __libnx_exception_handler(ThreadExceptionDump* ctx) {
++    if (g_sw_faulted.exchange(true)) svcExitProcess();  // a second fault while reporting
++    fprintf(stderr, "\nEXCEPTION: desc 0x%x esr 0x%x far %016lx thread %lx\n", ctx->error_desc, ctx->esr,
++            (unsigned long)ctx->far.x, (unsigned long)threadGetCurHandle());
++    sw_print_code_addr("pc", ctx->pc.x);
++    sw_print_code_addr("lr", ctx->lr.x);
++    fprintf(stderr, "  sp   %016lx  fp %016lx\n", (unsigned long)ctx->sp.x, (unsigned long)ctx->fp.x);
++    for (int i = 0; i < 29; i += 4) {
++        fprintf(stderr, " ");
++        for (int j = i; j < i + 4 && j < 29; j++) fprintf(stderr, " x%-2d %016lx", j, (unsigned long)ctx->cpu_gprs[j].x);
++        fprintf(stderr, "\n");
++    }
++    // Callers: each frame record is {previous fp, return address}. Stop at anything that
++    // is not a readable, aligned stack address.
++    u64 fp = ctx->fp.x;
++    for (int depth = 0; depth < 24 && fp && !(fp & 7); depth++) {
++        MemoryInfo mi = {};
++        u32 page = 0;
++        if (R_FAILED(svcQueryMemory(&mi, &page, fp)) || !(mi.perm & Perm_R) || fp + 16 > mi.addr + mi.size) break;
++        const u64* rec = (const u64*)fp;
++        char tag[8];
++        snprintf(tag, sizeof(tag), "#%d", depth);
++        sw_print_code_addr(tag, rec[1]);
++        if (rec[0] <= fp) break;
++        fp = rec[0];
++    }
++    fflush(stderr);
++    if (g_sw_on_fault) g_sw_on_fault((const void*)ctx->far.x, (int)ctx->error_desc);
++    fflush(stderr);
++    svcExitProcess();
++}
++}
++
++void plat_install_crash_handlers(void (*)(), void (*on_fault)(const void*, int)) { g_sw_on_fault = on_fault; }
+ 
+ // libnx starts every thread on the process's default core and pins it there, so the guest,
+ // the renderer and the audio would share one core of the three an application has. Each
+-- 
+2.56.1.windows.1
+
+
+From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 11:20:56 +0100
+Subject: [PATCH 04/10] Switch: fix the first hardware boot
+
+- std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
+  keeps the thread object instead; all detach() sites use it.
+- Guest memory: reserve the first stack-region gap that fits instead of virtmemFindStack's
+  random tries, and on Switch only up to the end of the locked cache (the region arrives
+  split below 1 GB).
+- Log to nxlink when started by it; chdir to argv[0]'s folder; print both at start.
+- [quit] lines say why the frontend loop ended.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/cpu.cpp          |  8 +++++
+ runtime/gx/fifo.cpp      |  2 +-
+ runtime/gx/xf.cpp        |  4 +--
+ runtime/host_profile.cpp |  5 +--
+ runtime/main.cpp         |  4 +--
+ runtime/platform.cpp     | 78 ++++++++++++++++++++++++++++++++++------
+ runtime/platform.h       | 11 ++++++
+ runtime/threads.cpp      |  6 ++--
+ 8 files changed, 97 insertions(+), 21 deletions(-)
+
+diff --git a/runtime/cpu.cpp b/runtime/cpu.cpp
+index 6d27126..2413257 100644
+--- a/runtime/cpu.cpp
++++ b/runtime/cpu.cpp
+@@ -77,7 +77,15 @@ void fatal(const char* fmt, ...) {
+ // Memory: reserve 1GB, commit RAM at 0 and locked cache at 0x20000000.
+ // ---------------------------------------------------------------------------
+ void mem_init() {
++#ifdef __SWITCH__
++    // A Switch application's stack region, the only place svcMapMemory maps, is under 2 GB
++    // and arrives split by the loader's own mappings: the largest gap can be well short of
++    // a gigabyte. So only what is committed is reserved, up to the end of the locked cache;
++    // an access past it is not caught, as it is on the desktop.
++    const size_t reserve = ((size_t)LC_BASE + LC_SIZE + 0xFFFF) & ~(size_t)0xFFFF;
++#else
+     const size_t reserve = 0x40000000;
++#endif
+ #ifdef GCN_MEM_BASE
+     // See GCN_MEM in recomp.h: the generated code was compiled for this address.
+     void* p = plat_reserve(reserve, (void*)(uintptr_t)GCN_MEM_BASE);
+diff --git a/runtime/gx/fifo.cpp b/runtime/gx/fifo.cpp
+index 2554cbb..eaa86f8 100644
+--- a/runtime/gx/fifo.cpp
++++ b/runtime/gx/fifo.cpp
+@@ -283,7 +283,7 @@ static void fe_submit() {
+     if (g_skim_out.empty()) return;
+     static const bool started = [] {
+         gx::g_fe_threaded = true;
+-        std::thread(fe_thread_main).detach();
++        plat_detach(std::thread(fe_thread_main));
+         return true;
+     }();
+     (void)started;
+diff --git a/runtime/gx/xf.cpp b/runtime/gx/xf.cpp
+index 80a7a17..a4e50a3 100644
+--- a/runtime/gx/xf.cpp
++++ b/runtime/gx/xf.cpp
+@@ -1268,7 +1268,7 @@ static void transform_pending(const Pending& pd, Batch& b) {
+     while ((int)g_helpers.size() < threads - 1) {
+         auto h = std::make_unique<XfHelper>();
+         h->thread = std::thread(helper_main, h.get());
+-        h->thread.detach();
++        plat_detach(std::move(h->thread));
+         g_helpers.push_back(std::move(h));
+     }
+     const size_t n = pd.draws.size();
+@@ -1352,7 +1352,7 @@ static void xf_worker() {
+ // render queue, a bound and not a hint.
+ static void submit_for_transform(std::unique_ptr<Batch> b, std::unique_ptr<Pending> pd) {
+     static const bool started = [] {
+-        std::thread(xf_worker).detach();
++        plat_detach(std::thread(xf_worker));
+         return true;
+     }();
+     (void)started;
+diff --git a/runtime/host_profile.cpp b/runtime/host_profile.cpp
+index e7b7741..dee89ce 100644
+--- a/runtime/host_profile.cpp
++++ b/runtime/host_profile.cpp
+@@ -14,6 +14,7 @@
+ //
+ // Linux and Android only; elsewhere both calls do nothing.
+ #include "runtime.h"
++#include "platform.h"
+ #include <cstdio>
+ #include <cstdlib>
+ 
+@@ -70,10 +71,10 @@ void host_profile_start() {
+         setitimer(ITIMER_PROF, &tv, nullptr);
+     };
+     if (delay > 0) {
+-        std::thread([delay, arm] {
++        plat_detach(std::thread([delay, arm] {
+             std::this_thread::sleep_for(std::chrono::seconds(delay));
+             arm();
+-        }).detach();
++        }));
+     } else {
+         arm();
+     }
+diff --git a/runtime/main.cpp b/runtime/main.cpp
+index d9d4f09..c415f80 100644
+--- a/runtime/main.cpp
++++ b/runtime/main.cpp
+@@ -225,11 +225,11 @@ static bool pump_events() {
+     bool running = true;
+     while (SDL_PollEvent(&e)) {
+         input_map_event(e);
+-        if (e.type == SDL_QUIT) running = false;
++        if (e.type == SDL_QUIT) { fprintf(stderr, "[quit] the window system asked to quit (SDL_QUIT)\n"); running = false; }
+         // A device controls.txt binds is the file's alone.
+         else if (e.type == SDL_CONTROLLERDEVICEADDED && !g_ctrl && !input_map_binds_index(e.cdevice.which))
+             g_ctrl = SDL_GameControllerOpen(e.cdevice.which);
+-        else if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) running = false;
++        else if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) { fprintf(stderr, "[quit] Escape\n"); running = false; }
+     }
+     return running;
+ }
+diff --git a/runtime/platform.cpp b/runtime/platform.cpp
+index 7d259f0..d11124f 100644
+--- a/runtime/platform.cpp
++++ b/runtime/platform.cpp
+@@ -68,10 +68,10 @@ void plat_backtrace_print() {
+ }
+ 
+ void plat_watchdog(int seconds, int exit_code) {
+-    std::thread([seconds, exit_code] {
++    plat_detach(std::thread([seconds, exit_code] {
+         std::this_thread::sleep_for(std::chrono::seconds(seconds));
+         _exit(exit_code);
+-    }).detach();
++    }));
+ }
+ 
+ void plat_exit_now(int code) { _exit(code); }
+@@ -197,16 +197,46 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+ // execinfo. Address space is reserved in the stack region, where svcMapMemory may map,
+ // and a commit maps heap memory there: the reservation's uncommitted parts stay unmapped,
+ // so a stray access faults as it does with PROT_NONE on the desktop.
++#include <arpa/inet.h>  // struct in_addr, for nxlink.h's __nxlink_host
+ #include <switch.h>
+ #include <fcntl.h>
+ #include <unistd.h>
+ #include <pthread.h>
+ 
++extern "C" int __system_argc;
++extern "C" char** __system_argv;
++
+ void plat_early_init() {
+-    // No console to write to: the log goes beside the executable (libnx starts a homebrew
+-    // in its own directory), and a console log is the only crash report there is.
+-    freopen("log.txt", "w", stderr);
++    // Relative paths (rom/, saves/, log.txt) are the executable's folder's. A launcher
++    // need not start there (a netloader leaves the directory as it was) and may give argv[0]
++    // without the device ("/switch/x/x.nro"), so the folder is taken from argv[0] here.
++    if (__system_argc > 0 && __system_argv && __system_argv[0]) {
++        std::string dir = __system_argv[0];
++        size_t slash = dir.rfind('/');
++        if (slash != std::string::npos) {
++            dir.resize(slash + 1);
++            if (dir[0] == '/') dir = "sdmc:" + dir;
++            chdir(dir.c_str());
++        }
++    }
++    // Started by nxlink (`nxlink -s`): the log streams to the PC that sent the executable.
++    // Otherwise there is no console to write to: the log goes beside the executable (libnx
++    // starts a homebrew in its own directory), and a console log is the only crash report.
++    bool streamed = false;
++    if (__nxlink_host.s_addr != 0 && R_SUCCEEDED(socketInitializeDefault())) {
++        streamed = nxlinkStdio() >= 0;
++        if (!streamed) socketExit();
++    }
++    if (!streamed) freopen("log.txt", "w", stderr);
+     setvbuf(stderr, nullptr, _IOLBF, 0);
++    setvbuf(stdout, nullptr, _IOLBF, 0);
++    {
++        char cwd[512] = "?";
++        if (!getcwd(cwd, sizeof(cwd))) strcpy(cwd, "?");
++        fprintf(stderr, "[switch] argv[0] %s, working directory %s%s\n",
++                __system_argc > 0 && __system_argv && __system_argv[0] ? __system_argv[0] : "(none)", cwd,
++                streamed ? ", log streamed to nxlink" : "");
++    }
+     // An applet (the album) gets a few hundred MB, too little for the generated code and
+     // the guest; a homebrew started over a game has the console's memory.
+     AppletType t = appletGetAppletType();
+@@ -214,14 +244,40 @@ void plat_early_init() {
+         fprintf(stderr, "warning: started as an applet; start it from a game (hold R) for full memory\n");
+ }
+ 
+-void* plat_reserve(size_t size, void*) {
++// virtmemFindStack places a block at random and gives up after a few tries, which for a
++// reservation of a good part of the stack region (where thread stacks are also mapped)
++// fails or succeeds by luck. This takes the first unmapped gap that fits instead (libnx
++// maps what it reserves there, thread stacks, at once, so the gaps are what is free).
++static void* sw_reserve_first_fit(size_t size) {
++    const u64 guard = 0x4000;
++    u64 base = 0, len = 0;
++    svcGetInfo(&base, InfoType_StackRegionAddress, CUR_PROCESS_HANDLE, 0);
++    svcGetInfo(&len, InfoType_StackRegionSize, CUR_PROCESS_HANDLE, 0);
+     virtmemLock();
+-    void* p = virtmemFindStack(size, 0x4000);
+-    VirtmemReservation* r = p ? virtmemAddReservation(p, size) : nullptr;
++    void* found = nullptr;
++    u64 largest = 0;
++    for (u64 a = base; a < base + len && !found;) {
++        MemoryInfo mi = {};
++        u32 page = 0;
++        if (R_FAILED(svcQueryMemory(&mi, &page, a)) || mi.size == 0) break;
++        const u64 lo = mi.addr < base ? base : mi.addr;
++        const u64 hi = mi.addr + mi.size > base + len ? base + len : mi.addr + mi.size;
++        if (mi.type == MemType_Unmapped && hi > lo) {
++            if (hi - lo > largest) largest = hi - lo;
++            const u64 p = (lo + guard + 0xFFFF) & ~(u64)0xFFFF;
++            if (p + size + guard <= hi && virtmemAddReservation((void*)p, size)) found = (void*)p;
++        }
++        a = mi.addr + mi.size;
++    }
+     virtmemUnlock();
+-    return r ? p : nullptr;
++    if (!found)
++        fprintf(stderr, "plat_reserve: no free 0x%zx bytes in the stack region %lx+%lx (largest gap 0x%lx)\n", size,
++                (unsigned long)base, (unsigned long)len, (unsigned long)largest);
++    return found;
+ }
+ 
++void* plat_reserve(size_t size, void*) { return sw_reserve_first_fit(size); }
++
+ bool plat_commit(void* base, size_t size) {
+     size = (size + 0xFFF) & ~(size_t)0xFFF;
+     void* backing = aligned_alloc(0x1000, size);
+@@ -244,10 +300,10 @@ done:
+ }
+ 
+ void plat_watchdog(int seconds, int exit_code) {
+-    std::thread([seconds, exit_code] {
++    plat_detach(std::thread([seconds, exit_code] {
+         std::this_thread::sleep_for(std::chrono::seconds(seconds));
+         _exit(exit_code);
+-    }).detach();
++    }));
+ }
+ 
+ void plat_exit_now(int code) { _exit(code); }
+diff --git a/runtime/platform.h b/runtime/platform.h
+index 1ab98a1..ece22dd 100644
+--- a/runtime/platform.h
++++ b/runtime/platform.h
+@@ -3,6 +3,7 @@
+ #include <cstddef>
+ #include <cstdint>
+ #include <string>
++#include <thread>
+ #include <vector>
+ 
+ // ---- virtual memory ----
+@@ -33,6 +34,16 @@ void plat_record_fatal(const char* msg);
+ void plat_relaunch(char** argv);
+ 
+ // ---- threads ----
++// Lets `t` run on with no owner, as t.detach() would. libnx's newlib has no
++// pthread_detach (it returns ENOSYS), so there std::thread::detach throws, and the
++// thread object is kept instead, never destroyed. Use this, not detach().
++inline void plat_detach(std::thread t) {
++#ifdef __SWITCH__
++    new std::thread(std::move(t));
++#else
++    t.detach();
++#endif
++}
+ // Start a thread with a `stack_size`-byte stack (reserved, not committed).
+ bool plat_thread_start(void* (*fn)(void*), void* arg, size_t stack_size);
+ // Terminate the calling thread. Used when the process is shutting down, so skipping
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index 57bd7f0..9ae3070 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -377,7 +377,7 @@ static void ticker_main() {
+ void threads_start_boot(uint32_t entry) {
+     if (!clock_is_virtual()) {
+         static std::thread ticker(ticker_main);
+-        ticker.detach();
++        plat_detach(std::move(ticker));
+     }
+     HostThread* h = new_host_thread();
+     // Fake a context-free start: run entry directly on a host thread.
+@@ -680,7 +680,7 @@ extern "C" void debug_watch_check(CPU* c, uint32_t fn) {
+ // Periodically report which game-code functions (below the SDK at 0x80100000) are active.
+ uint32_t gx_frames_submitted();
+ void debug_sampler_start() {
+-    std::thread([] {
++    plat_detach(std::thread([] {
+         extern std::atomic<uint32_t> g_vi_retrace_count;
+         for (;;) {
+             std::this_thread::sleep_for(std::chrono::seconds(1));
+@@ -717,5 +717,5 @@ void debug_sampler_start() {
+                 fprintf(stderr, "         guest stack:%s\n", bt.c_str());
+             }
+         }
+-    }).detach();
++    }));
+ }
+-- 
+2.56.1.windows.1
+
+
+From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 13:43:50 +0100
+Subject: [PATCH 05/10] Switch: logs no longer stall the game; a host profiler;
+ --env
+
+- Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
+  each flush is a synchronous file-system request, and a slow stretch logged a clock jump
+  per frame, which made it slower (races ran at 2-3 fps, now ~12).
+- GCN_PROFILE on Switch: a sampler that pauses each thread about once a millisecond and
+  records its pc and frame-pointer stack, rewriting the histogram every
+  GCN_PROFILE_EVERY seconds (written beside and renamed); main starts it.
+- --env=NAME=VALUE arguments stand in for the environment on the console.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/host_profile.cpp | 120 +++++++++++++++++++++++++++++++++++++++
+ runtime/input_log.cpp    |  28 +++++++--
+ runtime/main.cpp         |   2 +
+ runtime/platform.cpp     |  25 +++++++-
+ 4 files changed, 169 insertions(+), 6 deletions(-)
+
+diff --git a/runtime/host_profile.cpp b/runtime/host_profile.cpp
+index dee89ce..940781d 100644
+--- a/runtime/host_profile.cpp
++++ b/runtime/host_profile.cpp
+@@ -110,6 +110,126 @@ void host_profile_dump() {
+     fprintf(stderr, "profile: %zu samples written to %s\n", n, path);
+ }
+ 
++#elif defined(__SWITCH__)
++// The console has no profiling signal. A sampler thread pauses each recorded thread in
++// turn (svcSetThreadActivity), reads where it was (svcGetThreadContext3) and lets it go,
++// about once a millisecond. A homebrew is ended from the HOME menu without a chance to
++// write at exit, so the histogram is rewritten every GCN_PROFILE_EVERY seconds (default
++// 10), in the same format; the module is the executable, so offsets are into the .elf.
++#include <switch.h>
++#include <algorithm>
++#include <array>
++#include <atomic>
++#include <map>
++#include <mutex>
++#include <string>
++#include <thread>
++#include <utility>
++#include <vector>
++
++namespace {
++std::atomic<bool> g_prof_on{false};
++std::mutex g_prof_mutex;
++std::map<std::pair<uint64_t, uint32_t>, uint32_t> g_prof_hist;  // (module offset, thread) -> samples
++uint64_t g_prof_total;
++// Call stacks too: thread, pc, lr and the next return addresses up the frame-pointer chain
++// (module offsets), for a wait or a system call whose own address says nothing.
++constexpr int kStack = 8;
++using StackKey = std::array<uint64_t, kStack>;
++std::map<StackKey, uint32_t> g_prof_stacks;
++long g_prof_main;  // the thread that started it: the frontend's, which records no role
++uint64_t g_prof_base;
++
++void prof_write() {
++    const char* path = getenv("GCN_PROFILE");
++    std::vector<std::pair<uint32_t, std::pair<uint64_t, uint32_t>>> rows;
++    std::vector<std::pair<uint32_t, StackKey>> stacks;
++    uint64_t total;
++    {
++        std::lock_guard<std::mutex> lk(g_prof_mutex);
++        for (const auto& [k, v] : g_prof_hist) rows.push_back({v, k});
++        for (const auto& [k, v] : g_prof_stacks) stacks.push_back({v, k});
++        total = g_prof_total;
++    }
++    std::sort(stacks.begin(), stacks.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
++    if (stacks.size() > 400) stacks.resize(400);
++    std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
++    if (rows.size() > 3000) rows.resize(3000);
++    // Written beside and then renamed over: the process can be ended from the HOME menu
++    // at any moment, and a half-written file would lose what matters most.
++    const std::string tmp = std::string(path) + ".tmp";
++    FILE* f = fopen(tmp.c_str(), "w");
++    if (!f) return;
++    fprintf(f, "# %llu samples\n", (unsigned long long)total);
++    // "# stack <count> <thread> <pc> <lr> <return addresses...>", offsets in hex.
++    for (const auto& [count, k] : stacks) {
++        fprintf(f, "# stack %u %llu", count, (unsigned long long)k[0]);
++        for (int i = 1; i < kStack; i++) fprintf(f, " %llx", (unsigned long long)k[i]);
++        fprintf(f, "\n");
++    }
++    for (const auto& [count, k] : rows) fprintf(f, "%u %u exe+0x%llx\n", count, k.second, (unsigned long long)k.first);
++    fclose(f);
++    plat_replace_file(tmp.c_str(), path);
++}
++
++void prof_main() {
++    const int every = getenv("GCN_PROFILE_EVERY") ? std::max(1, atoi(getenv("GCN_PROFILE_EVERY"))) : 10;
++    u64 next_write = armGetSystemTick() + armNsToTicks((u64)every * 1000000000ull);
++    for (;;) {
++        svcSleepThread(1000000);
++        std::vector<long> handles{g_prof_main};
++        for (const PlatThread& t : plat_threads()) handles.push_back(t.tid);
++        for (long h : handles) {
++            if (!h || h == (long)threadGetCurHandle()) continue;
++            if (R_FAILED(svcSetThreadActivity((Handle)h, ThreadActivity_Paused))) continue;
++            ThreadContext ctx;
++            const bool ok = R_SUCCEEDED(svcGetThreadContext3(&ctx, (Handle)h));
++            // While it is paused its stack holds still: walk the frame records (no
++            // allocation here, the paused thread may hold the heap's lock).
++            StackKey key{};
++            if (ok) {
++                auto off = [](uint64_t a) { return a >= g_prof_base ? a - g_prof_base : a; };
++                key[0] = (uint64_t)h;
++                key[1] = off(ctx.pc.x);
++                key[2] = off(ctx.lr);
++                uint64_t fp = ctx.fp;
++                for (int i = 3; i < kStack && fp && !(fp & 7); i++) {
++                    MemoryInfo mi = {};
++                    u32 page = 0;
++                    if (R_FAILED(svcQueryMemory(&mi, &page, fp)) || !(mi.perm & Perm_R) || fp + 16 > mi.addr + mi.size) break;
++                    const uint64_t* rec = (const uint64_t*)fp;
++                    key[i] = off(rec[1]);
++                    if (rec[0] <= fp) break;
++                    fp = rec[0];
++                }
++            }
++            svcSetThreadActivity((Handle)h, ThreadActivity_Runnable);
++            if (!ok) continue;
++            const uint64_t pc = ctx.pc.x;
++            std::lock_guard<std::mutex> lk(g_prof_mutex);
++            g_prof_hist[{pc >= g_prof_base ? pc - g_prof_base : pc, (uint32_t)h}]++;
++            g_prof_stacks[key]++;
++            g_prof_total++;
++        }
++        if (armGetSystemTick() >= next_write) {
++            prof_write();
++            next_write = armGetSystemTick() + armNsToTicks((u64)every * 1000000000ull);
++        }
++    }
++}
++}  // namespace
++
++void host_profile_start() {
++    if (!getenv("GCN_PROFILE") || g_prof_on.exchange(true)) return;
++    g_prof_main = (long)threadGetCurHandle();
++    MemoryInfo mi = {};
++    u32 page = 0;
++    if (R_SUCCEEDED(svcQueryMemory(&mi, &page, (u64)(uintptr_t)&host_profile_start))) g_prof_base = mi.addr;
++    plat_detach(std::thread(prof_main));
++    fprintf(stderr, "profiling to %s (main thread %lx)\n", getenv("GCN_PROFILE"), g_prof_main);
++}
++void host_profile_dump() { if (g_prof_on) prof_write(); }
++
+ #else
+ void host_profile_start() {}
+ void host_profile_dump() {}
+diff --git a/runtime/input_log.cpp b/runtime/input_log.cpp
+index 40482a0..e26a190 100644
+--- a/runtime/input_log.cpp
++++ b/runtime/input_log.cpp
+@@ -8,7 +8,9 @@
+ #include <ctime>
+ #include <algorithm>
+ #include <atomic>
++#include <chrono>
+ #include <mutex>
++#include <thread>
+ #include <vector>
+ 
+ uint32_t gx_frames_submitted();
+@@ -28,6 +30,12 @@ FILE* g_out;
+ PadState g_last[4];
+ bool g_have_last[4];
+ std::mutex g_mutex;
++// Lines are flushed by a writer thread a few times a second, not each as it is written:
++// on a console whose file system is a service, every flush is a synchronous request of
++// a millisecond or more, and a slow stretch logs a clock jump per frame -- the flushes
++// made the stretch slower, which made more jumps. The crash and exit paths flush
++// (input_log_end), so a crash still leaves the log whole up to the last quarter second.
++std::atomic<bool> g_dirty{false};
+ 
+ bool copy_file(const std::string& from, const std::string& to) {
+     FILE* in = fopen(from.c_str(), "rb");
+@@ -110,8 +118,7 @@ void record(int chan, const PadState& s) {
+     g_have_last[chan] = true;
+     fprintf(g_out, "%u %u %d %d %04X %02X %02X %02X %02X %02X %02X\n", g_poll_seq, gx_frames_submitted(), chan,
+             s.connected ? 1 : 0, s.buttons, s.stick_x, s.stick_y, s.cstick_x, s.cstick_y, s.trig_l, s.trig_r);
+-    // Flushed per line: the point of the log is to survive whatever happens next.
+-    fflush(g_out);
++    g_dirty = true;  // flushed by the writer thread (see g_dirty)
+ }
+ 
+ }  // namespace
+@@ -124,6 +131,19 @@ bool input_log_start(const std::string& dir, const std::string& memcard_path) {
+         fprintf(stderr, "[input] cannot write %s; not logging input\n", path.c_str());
+         return false;
+     }
++    setvbuf(g_out, nullptr, _IOFBF, 1 << 16);
++    static const bool writer = [] {
++        plat_detach(std::thread([] {
++            for (;;) {
++                std::this_thread::sleep_for(std::chrono::milliseconds(250));
++                if (!g_dirty.exchange(false)) continue;
++                std::lock_guard<std::mutex> lk(g_mutex);
++                if (g_out) fflush(g_out);
++            }
++        }));
++        return true;
++    }();
++    (void)writer;
+     char stamp[64] = "";
+     time_t now = time(nullptr);
+     strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%S", localtime(&now));
+@@ -266,7 +286,7 @@ void input_log_jump(uint64_t at, uint64_t edges) {
+     std::lock_guard<std::mutex> lk(g_mutex);
+     if (!g_out) return;
+     fprintf(g_out, "jump %llu %llu\n", (unsigned long long)at, (unsigned long long)edges);
+-    fflush(g_out);
++    g_dirty = true;
+ }
+ 
+ uint64_t input_replay_next_jump_at() { return g_next_jump_at.load(); }
+@@ -322,7 +342,7 @@ bool input_pose(const char* kind, bool* valid, float* v, int n) {
+             fprintf(g_out, "pose %s %u %d", kind, ch.reads, *valid ? 1 : 0);
+             if (*valid) for (int i = 0; i < n; i++) fprintf(g_out, " %.9g", v[i]);
+             fputc('\n', g_out);
+-            fflush(g_out);
++            g_dirty = true;
+         }
+     }
+     return replayed;
+diff --git a/runtime/main.cpp b/runtime/main.cpp
+index c415f80..1d786c1 100644
+--- a/runtime/main.cpp
++++ b/runtime/main.cpp
+@@ -261,6 +261,7 @@ int main(int argc, char** argv) {
+     int scale = 2;
+     for (int i = 1; i < argc; i++) {
+         if (!strcmp(argv[i], "--log-all")) for (auto& e : g_log_enabled) e = true;
++        else if (!strncmp(argv[i], "--env=", 6)) {}  // applied by plat_early_init where there is no environment
+         else if (!strncmp(argv[i], "--log=", 6)) {
+             if (!log_enable_list(argv[i] + 6)) { fprintf(stderr, "--log: unknown category in %s (cpu,os,hw,dvd,gx,vi,si,exi,dsp,ai,thr)\n", argv[i] + 6); return 1; }
+         }
+@@ -290,6 +291,7 @@ int main(int argc, char** argv) {
+     }
+     if (test_ffb) return input_map_test_ffb(controls);
+     plat_install_crash_handlers(on_interrupt, on_fault);
++    host_profile_start();  // GCN_PROFILE=<file>; nothing where the platform has no sampler
+     if (record_to && !record::start(record_to, record_w, record_h, 60)) return 1;
+     if (telemetry_to && !telemetry::configure(telemetry_to)) {
+         fprintf(stderr, "--telemetry: could not set up the telemetry socket\n");
+diff --git a/runtime/platform.cpp b/runtime/platform.cpp
+index d11124f..0f38a11 100644
+--- a/runtime/platform.cpp
++++ b/runtime/platform.cpp
+@@ -207,6 +207,16 @@ extern "C" int __system_argc;
+ extern "C" char** __system_argv;
+ 
+ void plat_early_init() {
++    // No environment on the console: `--env=NAME=VALUE` arguments (nxlink passes the ones
++    // after the file) stand in for it, for the GCN_* switches. main skips them.
++    for (int i = 1; i < __system_argc; i++) {
++        const char* a = __system_argv[i];
++        if (a && !strncmp(a, "--env=", 6)) {
++            std::string kv = a + 6;
++            size_t eq = kv.find('=');
++            if (eq != std::string::npos) setenv(kv.substr(0, eq).c_str(), kv.substr(eq + 1).c_str(), 1);
++        }
++    }
+     // Relative paths (rom/, saves/, log.txt) are the executable's folder's. A launcher
+     // need not start there (a netloader leaves the directory as it was) and may give argv[0]
+     // without the device ("/switch/x/x.nro"), so the folder is taken from argv[0] here.
+@@ -228,8 +238,19 @@ void plat_early_init() {
+         if (!streamed) socketExit();
+     }
+     if (!streamed) freopen("log.txt", "w", stderr);
+-    setvbuf(stderr, nullptr, _IOLBF, 0);
+-    setvbuf(stdout, nullptr, _IOLBF, 0);
++    // Buffered, and flushed a few times a second by a thread of its own: a line-buffered
++    // stream made every line a synchronous request to the file system (or the socket
++    // service), a millisecond or more each, and the game logs a line per page fault. The
++    // crash handler and fatal() flush before they go, so a crash's last words still land.
++    setvbuf(stderr, nullptr, _IOFBF, 1 << 16);
++    setvbuf(stdout, nullptr, _IOFBF, 1 << 16);
++    plat_detach(std::thread([] {
++        for (;;) {
++            std::this_thread::sleep_for(std::chrono::milliseconds(250));
++            fflush(stderr);
++            fflush(stdout);
++        }
++    }));
+     {
+         char cwd[512] = "?";
+         if (!getcwd(cwd, sizeof(cwd))) strcpy(cwd, "?");
+-- 
+2.56.1.windows.1
+
+
+From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 14:16:13 +0100
+Subject: [PATCH 06/10] Switch: sound survives level loads; saves no longer
+ stall
+
+- The audio device's thread (started by the audio library) now outranks the guest's
+  (plat_audio_thread, called on its first callback): Horizon does not share a core
+  between threads of one priority, so it went unrun while a guest thread computed
+  through a level load and the output stopped for good.
+- DVD stream audio is read ahead 32 KB at a time instead of a read per 32-byte block.
+- GCN_AXSTATS reports a device callback that stops being called or is stuck in a call.
+- Memory card: written back by a writer thread 300 ms after the last program/erase,
+  and on the exit paths, instead of rewriting the whole image after every command.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/audio.cpp      | 48 ++++++++++++++++++++++++++++++++++++++++--
+ runtime/audio_sdl.cpp  |  3 +++
+ runtime/hle_os.cpp     |  2 +-
+ runtime/hw/exi.cpp     |  3 +++
+ runtime/hw/memcard.cpp | 31 ++++++++++++++++++++++++---
+ runtime/hw/memcard.h   | 10 ++++++++-
+ runtime/main.cpp       |  8 +++----
+ runtime/platform.cpp   | 13 ++++++++++++
+ runtime/platform.h     |  4 ++++
+ runtime/runtime.h      |  1 +
+ runtime/threads.cpp    |  2 +-
+ 11 files changed, 113 insertions(+), 12 deletions(-)
+
+diff --git a/runtime/audio.cpp b/runtime/audio.cpp
+index c17b236..18cb340 100644
+--- a/runtime/audio.cpp
++++ b/runtime/audio.cpp
+@@ -8,6 +8,8 @@
+ #include "runtime.h"
+ #include "hw/dtk.h"
+ #include <algorithm>
++#include <atomic>
++#include <chrono>
+ #include <mutex>
+ #include <vector>
+ 
+@@ -51,7 +53,29 @@ static double g_ring_avg;  // smoothed fill level, which the resampling rate ste
+ static int g_stat_underruns;
+ static size_t g_stat_min_fill = SIZE_MAX;   // the lowest level a callback found, since asked
+ 
++// GCN_AXSTATS: where the device callback is, and when it last came or went, so a device
++// thread that stops calling (or is stuck inside a call) is reported from the guest side,
++// which keeps pushing. Phases: 0 out, 1 ring, 2 music, 3 taps.
++static std::atomic<int> g_cb_phase{0};
++static std::atomic<int64_t> g_cb_stamp{0};
++static int64_t audio_now_ms() {
++    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++static void audio_watch() {
++    static const bool stats = getenv("GCN_AXSTATS") != nullptr;
++    static int64_t said_at;
++    if (!stats) return;
++    const int64_t stamp = g_cb_stamp.load(), now = audio_now_ms();
++    if (stamp && now - stamp > 1000 && now - said_at > 2000) {
++        said_at = now;
++        const int phase = g_cb_phase.load();
++        fprintf(stderr, "[ring] device callback %s for %lld ms (phase %d)\n", phase ? "stuck inside a call" : "not called",
++                (long long)(now - stamp), phase);
++    }
++}
++
+ void audio_push_dma(const int16_t* samples_be, uint32_t frames) {
++    audio_watch();
+     std::lock_guard<std::mutex> lk(g_ring_mutex);
+     size_t cap = g_ring.size() / 2;
+     for (uint32_t i = 0; i < frames; i++) {
+@@ -101,8 +125,22 @@ static bool dtk_decode_block() {
+         g_dtk.start = g_dtk.cur = g_dtk.next_start;
+         g_dtk.len = g_dtk.next_len;
+     }
+-    uint8_t blk[32];
+-    if (!iso_read(g_dtk.cur, blk, 32)) { g_dtk.playing = false; return false; }
++    // Read ahead in large pieces: this runs on the audio device's thread, and a read per
++    // 32-byte block is ~1700 reads a second. Where a file read is a synchronous request to
++    // a file-system service (a console), that many stalled the device thread until the
++    // output stopped. The disc does not change, so the window needs no invalidation.
++    static uint8_t window[32 * 1024];
++    static uint64_t window_off = UINT64_MAX;
++    static uint32_t window_len;
++    if (window_off == UINT64_MAX || g_dtk.cur < window_off || g_dtk.cur + 32 > window_off + window_len) {
++        const uint64_t end = g_dtk.start + g_dtk.len;
++        uint32_t n = (uint32_t)std::min<uint64_t>(sizeof(window), end - g_dtk.cur);
++        n &= ~31u;
++        if (n < 32 || !iso_read(g_dtk.cur, window, n)) { window_off = UINT64_MAX; g_dtk.playing = false; return false; }
++        window_off = g_dtk.cur;
++        window_len = n;
++    }
++    const uint8_t* blk = window + (g_dtk.cur - window_off);
+     g_dtk.cur += 32;
+     g_dtk_buf.erase(g_dtk_buf.begin(), g_dtk_buf.begin() + g_dtk_buf_pos);
+     g_dtk_buf_pos = 0;
+@@ -128,6 +166,8 @@ void audio_ring_stats(int* underruns, int* min_fill_ms) {
+ // deadline: it takes two short locks and does no allocation beyond the DTK decode's
+ // amortised growth.
+ void audio_render(int16_t* out, int frames) {
++    g_cb_stamp = audio_now_ms();
++    g_cb_phase = 1;
+     // DMA part: resample 32k -> 48k
+     {
+         std::lock_guard<std::mutex> lk(g_ring_mutex);
+@@ -177,6 +217,7 @@ void audio_render(int16_t* out, int frames) {
+         }
+     }
+     // DTK streaming music
++    g_cb_phase = 2;
+     if (ai_stream_playing()) {
+         std::lock_guard<std::mutex> lk(g_dtk_mutex);
+         const double step = (double)ai_stream_rate() / OUT_RATE;
+@@ -200,8 +241,11 @@ void audio_render(int16_t* out, int frames) {
+         }
+         ai_stream_advance(elapsed);
+     }
++    g_cb_phase = 3;
+     audio_wav_capture(out, frames);
+     if (g_audio_tap) g_audio_tap(out, frames);
++    g_cb_stamp = audio_now_ms();
++    g_cb_phase = 0;
+ }
+ 
+ static FILE* g_wav;
+diff --git a/runtime/audio_sdl.cpp b/runtime/audio_sdl.cpp
+index f2fed88..279ae65 100644
+--- a/runtime/audio_sdl.cpp
++++ b/runtime/audio_sdl.cpp
+@@ -1,6 +1,7 @@
+ // SDL device output for the portable mix in audio.cpp. Desktop only; Android uses
+ // audio_aaudio.cpp, which is the same handful of lines against a different API.
+ #include "runtime.h"
++#include "platform.h"
+ #include <SDL.h>
+ #include <cstdio>
+ #include <string>
+@@ -16,6 +17,8 @@ static std::string g_device;  // empty: the system's default
+ void audio_set_device(const char* name) { g_device = name ? name : ""; }
+ 
+ static void audio_callback(void*, uint8_t* stream, int len) {
++    static bool first = true;
++    if (first) { first = false; plat_audio_thread(); }
+     audio_render((int16_t*)stream, len / 4);
+ }
+ 
+diff --git a/runtime/hle_os.cpp b/runtime/hle_os.cpp
+index a142f40..c4e7015 100644
+--- a/runtime/hle_os.cpp
++++ b/runtime/hle_os.cpp
+@@ -163,7 +163,7 @@ void set_reset_handler(ResetHandler fn) { g_reset_handler = fn; }
+ void guest_reset(uint32_t kind, uint32_t code) {
+     static const char* const kinds[] = {"restart", "hot reset", "shutdown"};
+     fprintf(stderr, "[reset] the game reset the console (%s, code %u)\n", kind < 3 ? kinds[kind] : "unknown", code);
+-    input_log_end();
++    input_log_end(); exi_card_flush();
+     fflush(nullptr);
+     if (g_reset_handler && kind != 2) g_reset_handler(kind, code);
+     plat_exit_now(0);
+diff --git a/runtime/hw/exi.cpp b/runtime/hw/exi.cpp
+index f9e11b7..f7f596d 100644
+--- a/runtime/hw/exi.cpp
++++ b/runtime/hw/exi.cpp
+@@ -7,6 +7,9 @@
+ 
+ static std::unique_ptr<MemCard> g_card_a;
+ 
++// Exit paths: the card is otherwise written back a moment after the game last wrote it.
++void exi_card_flush() { if (g_card_a) g_card_a->flush(); }
++
+ struct ExiChannel {
+     uint32_t csr, mar, len, cr, data;
+ };
+diff --git a/runtime/hw/memcard.cpp b/runtime/hw/memcard.cpp
+index 214beef..cf3d2d1 100644
+--- a/runtime/hw/memcard.cpp
++++ b/runtime/hw/memcard.cpp
+@@ -2,8 +2,10 @@
+ #include "../runtime.h"
+ #include "../platform.h"
+ #include "memcard.h"
++#include <chrono>
+ #include <cstdio>
+ #include <ctime>
++#include <thread>
+ 
+ enum : uint8_t {
+     CMD_ID = 0x00, CMD_READ_ARRAY = 0x52, CMD_SET_INT = 0x81, CMD_READ_STATUS = 0x83, CMD_READ_ID = 0x85,
+@@ -25,6 +27,7 @@ MemCard::MemCard(const std::string& path, uint32_t size_mbit) : path_(path), siz
+         flush();
+     }
+     status_ = ST_UNLOCKED | ST_READY;
++    start_writer();
+     // A card formatted before 2026-10-08 has an all-zero serial, which a game can take
+     // to mean there is no card to save to (at least one game's save points do). Give it one.
+     bool zero = true;
+@@ -112,19 +115,40 @@ void MemCard::format() {
+     }
+ }
+ 
++static int64_t card_now_ms() {
++    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
++
++void MemCard::start_writer() {
++    plat_detach(std::thread([this] {
++        for (;;) {
++            std::this_thread::sleep_for(std::chrono::milliseconds(100));
++            if (dirty_ && card_now_ms() - last_write_ms_ >= 300) flush();
++        }
++    }));
++}
++
+ void MemCard::flush() {
++    static std::mutex file_mutex;  // the writer thread and an exit path
++    std::lock_guard<std::mutex> fl(file_mutex);
+     if (!dirty_) return;
++    std::vector<uint8_t> copy;
++    {
++        std::lock_guard<std::mutex> lk(mutex_);
++        copy = data_;
++        dirty_ = false;  // a write after this copy marks it again
++    }
+     size_t slash = path_.find_last_of("/\\");
+     if (slash != std::string::npos) plat_make_dirs(path_.substr(0, slash));
+     std::string tmp = path_ + ".tmp";
+     if (FILE* f = fopen(tmp.c_str(), "wb")) {
+-        fwrite(data_.data(), 1, data_.size(), f);
++        fwrite(copy.data(), 1, copy.size(), f);
+         fclose(f);
+         // Windows' rename() fails if the destination exists, so go through the
+         // platform layer, which replaces it.
+         plat_replace_file(tmp.c_str(), path_.c_str());
+-        dirty_ = false;
+     } else {
++        dirty_ = true;
+         // This used to do nothing at all when the path was not writable, which is how an
+         // app with "/" for a working directory came up with a blank card every launch.
+         static bool warned = false;
+@@ -143,6 +167,7 @@ void MemCard::select() {
+ }
+ 
+ bool MemCard::deselect() {
++    std::lock_guard<std::mutex> lk(mutex_);
+     bool irq = false;
+     if (pos_) LOG(LOG_EXI, "memcard cmd %02X bytes=%u addr=%05X", cmd_, pos_, addr_);
+     switch (cmd_) {
+@@ -168,7 +193,7 @@ bool MemCard::deselect() {
+         irq = true;
+         break;
+     }
+-    if (dirty_) flush();
++    if (irq) last_write_ms_ = card_now_ms();  // the writer thread saves it once quiet
+     pos_ = 0;
+     cmd_ = 0;
+     return irq && int_enabled_;
+diff --git a/runtime/hw/memcard.h b/runtime/hw/memcard.h
+index fe39789..91bf527 100644
+--- a/runtime/hw/memcard.h
++++ b/runtime/hw/memcard.h
+@@ -1,5 +1,7 @@
+ #pragma once
++#include <atomic>
+ #include <cstdint>
++#include <mutex>
+ #include <string>
+ #include <vector>
+ 
+@@ -24,5 +26,11 @@ private:
+     uint32_t addr_ = 0;
+     std::vector<uint8_t> prog_;
+     bool int_enabled_ = true;
+-    bool dirty_ = false;
++    // Written back by a thread of its own once the card has been quiet a moment, not at
++    // each command: a save is hundreds of page programs, and rewriting the whole image
++    // after each one stalled the game for seconds where files are slow (an SD card).
++    std::atomic<bool> dirty_{false};
++    std::atomic<int64_t> last_write_ms_{0};
++    std::mutex mutex_;  // data_ against the writer's copy
++    void start_writer();
+ };
+diff --git a/runtime/main.cpp b/runtime/main.cpp
+index 1d786c1..66391ae 100644
+--- a/runtime/main.cpp
++++ b/runtime/main.cpp
+@@ -117,7 +117,7 @@ static void on_interrupt() {
+         else { fwrite(g_mem, 1, RAM_SIZE, f); fclose(f); fprintf(stderr, "RAM written to %s\n", path); }
+     }
+     plat_watchdog(2, 2);  // never hang in here (stdio locks may be held by other threads)
+-    input_log_end();
++    input_log_end(); exi_card_flush();
+     input_map_shutdown();  // a wheel left pushing is a wheel pushing at nobody
+     debug_dump_threads();
+     plat_exit_now(1);
+@@ -133,7 +133,7 @@ static void on_fault(const void* fault_addr, int code) {
+     else
+         fprintf(stderr, "\nFAULT: host address %p (code %d)\n", fault_addr, code);
+     plat_watchdog(2, 2);
+-    input_log_end();
++    input_log_end(); exi_card_flush();
+     input_map_shutdown();
+     plat_backtrace_print();
+     debug_dump_threads();
+@@ -418,7 +418,7 @@ int main(int argc, char** argv) {
+     if (vr) {
+         const int rc = xr_desktop_main({win, pump_events, merge_desktop_pad}, iso);
+         record::finish();
+-        input_log_end();
++        input_log_end(); exi_card_flush();
+         input_map_shutdown();
+         threads_request_quit();
+         plat_exit_now(rc);
+@@ -508,7 +508,7 @@ int main(int argc, char** argv) {
+         }
+     }
+     record::finish();
+-    input_log_end();
++    input_log_end(); exi_card_flush();
+     input_map_shutdown();
+     threads_request_quit();
+     plat_exit_now(0);
+diff --git a/runtime/platform.cpp b/runtime/platform.cpp
+index 0f38a11..0fa29b5 100644
+--- a/runtime/platform.cpp
++++ b/runtime/platform.cpp
+@@ -190,6 +190,8 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+     return true;
+ }
+ 
++void plat_audio_thread() {}  // the audio library raises its own thread's priority here
++
+ // ===========================================================================
+ #elif defined(__SWITCH__)
+ // ===========================================================================
+@@ -398,6 +400,16 @@ void switch_spread_core() {
+     svcSetThreadCoreMask(CUR_THREAD_HANDLE, next.fetch_add(1) % 3, 0x7);
+ }
+ 
++// Horizon does not share a core between threads of one priority: a runnable thread keeps
++// it until it waits. The audio library's thread was started at the default priority on
++// the default core, and went unrun for as long as a guest thread there computed (a level
++// loading for tens of seconds), so the output stopped. It outranks the others now; it
++// spends nearly all its time waiting for the device, so it takes little from them.
++void plat_audio_thread() {
++    svcSetThreadPriority(CUR_THREAD_HANDLE, 0x28);
++    svcSetThreadCoreMask(CUR_THREAD_HANDLE, -1, 0x7);
++}
++
+ static void* switch_thread_trampoline(void* p) {
+     SwitchThreadStart ts = *(SwitchThreadStart*)p;
+     delete (SwitchThreadStart*)p;
+@@ -473,6 +485,7 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+ // ===========================================================================
+ #else  // POSIX
+ // ===========================================================================
++void plat_audio_thread() {}  // the audio library raises its own thread's priority here
+ #include <csignal>
+ #include <fcntl.h>
+ #include <sys/mman.h>
+diff --git a/runtime/platform.h b/runtime/platform.h
+index ece22dd..0974dac 100644
+--- a/runtime/platform.h
++++ b/runtime/platform.h
+@@ -55,6 +55,10 @@ enum class ThreadRole { GuestMain, GuestWorker, RenderMain, RenderWorker };
+ // Called by a thread about itself: names it (top -H, the profiles) and records its OS
+ // thread id under `role` for the listener below.
+ void plat_thread_role(ThreadRole role, const char* name);
++// Called by the audio device's thread (one the audio library started) on its first
++// callback: where the scheduler gives a busy thread its core until it waits, the device
++// thread must outrank the guest's or it stops being run while the guest computes.
++void plat_audio_thread();
+ // One listener, called with every thread recorded so far and then with each as it is
+ // recorded, on that thread. Null removes it.
+ void plat_set_thread_role_listener(void (*fn)(ThreadRole role, long tid));
+diff --git a/runtime/runtime.h b/runtime/runtime.h
+index 67e6472..6708e2d 100644
+--- a/runtime/runtime.h
++++ b/runtime/runtime.h
+@@ -169,6 +169,7 @@ const char* func_containing(uint32_t addr, uint32_t* start);
+ void vi_init(); uint16_t vi_read16(uint32_t off); void vi_write16(uint32_t off, uint16_t v);
+ void di_init(const char* iso_path); uint32_t di_read32(uint32_t off); void di_write32(uint32_t off, uint32_t v);
+ void si_init(); uint32_t si_read32(uint32_t off); void si_write32(uint32_t off, uint32_t v);
++void exi_card_flush();
+ void exi_init(); uint32_t exi_read32(uint32_t off); void exi_write32(uint32_t off, uint32_t v);
+ void ai_init(); uint32_t ai_read32(uint32_t off); void ai_write32(uint32_t off, uint32_t v);
+ void dsp_init(); uint16_t dsp_read16(uint32_t off); void dsp_write16(uint32_t off, uint16_t v);
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index 9ae3070..8905831 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -435,7 +435,7 @@ void debug_guest_check(const char* where) {
+     if (!what) return;
+     fprintf(stderr, "\nGUEST CHECK FAILED at %s, frame %u, guest time %.4f s:\n  %s\n", where,
+             (unsigned)gx_frames_submitted(), (double)now_ticks() / TB_FREQ, what);
+-    input_log_end();
++    input_log_end(); exi_card_flush();
+     debug_dump_threads();
+     if (getenv("GCN_GUEST_CHECK_CONTINUE")) { g_guest_check = nullptr; return; }
+     plat_exit_now(3);
+-- 
+2.56.1.windows.1
+
+
+From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 14:39:45 +0100
+Subject: [PATCH 07/10] Switch: each busy thread role prefers a core of its own
+
+Horizon gives a runnable thread its core until it waits, and round-robin placement put
+roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
+core 2, the render workers take the slack at a lower priority (cores 0 and 2 preferred,
+all three allowed). A race measured on hardware: median 11 -> 13 fps, p90 16 -> 23.
+GCN_SWITCH_CORES=0 restores the round-robin placement.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/platform.cpp | 28 +++++++++++++++++++++++++---
+ 1 file changed, 25 insertions(+), 3 deletions(-)
+
+diff --git a/runtime/platform.cpp b/runtime/platform.cpp
+index 0fa29b5..1f5dd1d 100644
+--- a/runtime/platform.cpp
++++ b/runtime/platform.cpp
+@@ -666,9 +666,7 @@ static void set_thread_name(const char* name) {
+ #elif defined(__APPLE__)
+     pthread_setname_np(name);
+ #elif defined(__SWITCH__)
+-    (void)name;
+-    void switch_spread_core();
+-    switch_spread_core();  // a std::thread worker, which plat_thread_start did not start
++    (void)name;  // the core and priority are the role's: plat_thread_role
+ #else
+     char n[16];  // Linux keeps 15 characters
+     snprintf(n, sizeof(n), "%s", name);
+@@ -697,6 +695,30 @@ void plat_thread_role(ThreadRole role, const char* name) {
+         const int nice = e ? atoi(e) : 5;
+         if (nice) setpriority(PRIO_PROCESS, (id_t)tid, nice);
+     }
++#elif defined(__SWITCH__)
++    // Horizon gives a runnable thread its core until it waits; threads of one priority do
++    // not take turns. Taken round-robin, a role's preferred core could be the one the
++    // frontend (the window, GL, presenting: the process's first thread, on core 0) needs,
++    // and each would sit out the other's busy stretches. So each busy role prefers a core
++    // of its own: the guest (one guest thread runs at a time) core 1, the GX frontend core
++    // 2. The render workers take the slack, as on Linux: a lower priority, preferring cores
++    // 0 and 2 in turn, any of the three allowed, so an idle core pulls them over.
++    // GCN_SWITCH_CORES=0 leaves the round-robin placement, for comparison.
++    static const bool by_role = !getenv("GCN_SWITCH_CORES") || atoi(getenv("GCN_SWITCH_CORES")) != 0;
++    if (!by_role) {
++        void switch_spread_core();
++        switch_spread_core();
++    } else if (role == ThreadRole::GuestMain) {
++        svcSetThreadCoreMask(CUR_THREAD_HANDLE, 1, 0x7);
++    } else if (role == ThreadRole::GuestWorker) {
++        svcSetThreadCoreMask(CUR_THREAD_HANDLE, 2, 0x7);
++    } else if (role == ThreadRole::RenderWorker) {
++        static std::atomic<int> next{0};
++        svcSetThreadCoreMask(CUR_THREAD_HANDLE, (next.fetch_add(1) & 1) ? 2 : 0, 0x7);
++        s32 prio = 0x2C;
++        svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
++        svcSetThreadPriority(CUR_THREAD_HANDLE, prio + 1);
++    }
+ #endif
+     void (*fn)(ThreadRole, long);
+     {
+-- 
+2.56.1.windows.1
+
+
+From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 17:07:20 +0100
+Subject: [PATCH 08/10] Controller map, disc file and texture replacement,
+ unattended replays
+
+- PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
+  button and trigger presses; several at once with +. The default is unchanged.
+- Disc file replacement: <GCN_DISC_FILES>/<disc path> is read in place of that
+  file (no longer than it), so a game project can ship edits made from the
+  user's own image.
+- Texture replacement: <GCN_TEXTURES>/<hash>.rgba replaces a decoded texture,
+  at its size or a whole multiple. GCN_TEXDUMP names files by that hash.
+- GCN_EXIT_AFTER_REPLAY quits a set time after a replay's input runs out;
+  GCN_RAMHASH hashes guest RAM every n polls, to compare two machines' replays.
+- Switch profiler: GCN_PROFILE_FRAME starts sampling at a frame; the sampler
+  stops before the exit write (it was writing as the SD card unmounted and
+  crashed the exit). Every exit path writes the profile.
+- GCN_TEXDUMP makes its directory.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ CMakeLists.txt           |   5 +-
+ README.md                |  14 +++++
+ docs/diagnostics.md      |  20 +++++-
+ runtime/gx/render_gl.cpp |  10 ++-
+ runtime/gx/texture.cpp   |  53 ++++++++++++++++
+ runtime/hle_os.cpp       |   2 +-
+ runtime/host_profile.cpp |  23 ++++++-
+ runtime/hw/di.cpp        |  66 ++++++++++++++++++++
+ runtime/input_log.cpp    |  16 +++++
+ runtime/input_log.h      |   2 +
+ runtime/main.cpp         | 130 +++++++++++++++++++++++++++++++++------
+ runtime/threads.cpp      |   2 +-
+ 12 files changed, 315 insertions(+), 28 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1cff189..5776657 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -224,7 +224,7 @@ endmacro()
+ # )
+ # The user's image may also be given as -DGAME_ISO=<path>.
+ function(gcn_add_game)
+-  cmake_parse_arguments(G "" "NAME;TITLE;LABEL;DISC_ID;DOL_SHA1;SYMBOLS;TABLES;FPS;IMAGE_DIR;ANDROID_PACKAGE;VISIONOS_BUNDLE_ID;DOL_FIXUP;REL_SYMBOLS;SHADER_KEYS" "SOURCES;RELS;REL_RUNTIME" ${ARGN})
++  cmake_parse_arguments(G "" "NAME;TITLE;LABEL;DISC_ID;DOL_SHA1;SYMBOLS;TABLES;FPS;PAD_MAP;IMAGE_DIR;ANDROID_PACKAGE;VISIONOS_BUNDLE_ID;DOL_FIXUP;REL_SYMBOLS;SHADER_KEYS" "SOURCES;RELS;REL_RUNTIME" ${ARGN})
+   if(NOT G_LABEL)
+     set(G_LABEL "${G_TITLE}")
+   endif()
+@@ -502,6 +502,9 @@ function(gcn_add_game)
+     GCN_DEFAULT_ISO="${GAME_ISO}"
+     GCN_APP_LABEL="${G_LABEL}"
+     GCN_GAME_FPS=${G_FPS})
++  if(G_PAD_MAP)
++    list(APPEND GCN_ENTRY_DEFS GCN_DEFAULT_PAD_MAP="${G_PAD_MAP}")
++  endif()
+ 
+   # CORE_SOURCES but the audio stub, as objects every target links: the benchmark, the
+   # desktop executable, the harness and the headset app each compiled their own copy
+diff --git a/README.md b/README.md
+index 592de9a..524d692 100644
+--- a/README.md
++++ b/README.md
+@@ -46,6 +46,20 @@ TITLE is the game's name, used in messages. LABEL, optional, is what the window
+ headset app are called, so the app can carry a name of the project's own rather than the
+ game's trademark.
+ 
++PAD_MAP, optional, is which pad buttons a game controller's buttons press, as a list of
++`<control>=<buttons>`: controls `south east west north` (the face buttons by position),
++`lb rb lt rt back start ls rs up down left right`; buttons `A B X Y Z L R start up down
++left right`, joined with `+` to press several, or none. Unset, the face buttons sit where
++the GameCube's do (south A, west B, east X, north Y), `rb` is Z and the triggers are the
++analog L and R. `east=A,south=B,north=X,west=Y` is a Nintendo controller's labels instead.
++A trigger mapped to anything but its own L or R is a button, pressed past half way.
++`GCN_PAD_MAP` overrides it item by item at run time.
++
++A game project can replace whole disc files without touching the image: the runtime reads
++`<GCN_DISC_FILES>/<path on the disc>` (default `disc_files/` in the working directory) in
++place of that file, padded with zeros to its length; one longer than the disc's is refused.
++Its tools make them from the user's own image (a script's edits, not the script).
++
+ The game project provides:
+ 
+ - `analysis/symbols.txt` — the DOL's function layout in decomp-toolkit's format, either
+diff --git a/docs/diagnostics.md b/docs/diagnostics.md
+index bc3fd41..084a7fc 100644
+--- a/docs/diagnostics.md
++++ b/docs/diagnostics.md
+@@ -77,6 +77,16 @@ are the game's own: a hook steering the simulation by something a replay does no
+ reproduce (the render thread's progress, say), or a diagnostic that reads a pose itself, so
+ that a run recorded with it on replays only with it on.
+ 
++## Unattended runs
++
++`GCN_EXIT_AFTER_REPLAY=<seconds>` quits that long after a replay runs out of recorded input,
++the input log and memory card flushed, so a replay on a console ends by itself.
++`GCN_RAMHASH=<n>` prints a hash of all of guest RAM every n pad polls
++(`[ramhash] poll <p> frame <f> <hash>`): two machines replaying one log can be compared
++line by line, and the first differing line brackets where one of them went another way.
++On the Switch, `GCN_PROFILE=<file>` with `GCN_PROFILE_FRAME=<n>` samples only from the nth
++frame submitted, so a profile of a replay is of its race and not the menus before it.
++
+ ## Scripted input
+ 
+ `GCN_INPUT="frame:BUTTON:duration,..."` presses buttons at given submitted-frame counts; `+`
+@@ -376,7 +386,15 @@ measuring them.
+ how many top-level texels are not black -- which tells a texture the game never wrote (all
+ zero) from one the shader mishandles. For an indexed texture it adds the palette entries the
+ texels use, decoded, and which palette variant this is. `GCN_TEXDUMP=<dir>` writes each
+-texture's top level as `<dir>/tex_<id>.png`, alpha forced opaque.
++texture's top level as `<dir>/tex_<id>_<hash>.png`, alpha forced opaque; the hash is the
++one `GCN_TEXLOG` prints, the same in every run, and what a replacement is named by.
++
++`GCN_TEXTURES=<dir>` (default `textures/` in the working directory) replaces textures:
++`<dir>/<hash>.rgba` is a texture's top level as raw RGBA8, rows top down, at the texture's
++size or a whole multiple of it, and is drawn in its place (as the only level). The directory
++is listed once at the first texture; a file is read when its texture is first decoded. A
++game project makes these with its own tools (button prompts, say) and ships them beside the
++game.
+ 
+ The texture cache checks a texture's texels once per frame, assuming a game does not rewrite
+ a texture between two draws of one frame. `GCN_TEXHASH_ALWAYS=1` checks on every lookup; if
+diff --git a/runtime/gx/render_gl.cpp b/runtime/gx/render_gl.cpp
+index 648e109..0bb9ba6 100644
+--- a/runtime/gx/render_gl.cpp
++++ b/runtime/gx/render_gl.cpp
+@@ -3,6 +3,7 @@
+ // One source serves desktop OpenGL 3.3 core and OpenGL ES 3.2; where the two profiles
+ // differ, the difference is confined to the small block of helpers below.
+ #include "../runtime.h"
++#include "../platform.h"
+ #include "render.h"
+ #include "render_gl.h"
+ #include "shadergen.h"
+@@ -1311,15 +1312,18 @@ static void upload_texture(const TexData& t, bool from_pbo = false, size_t pbo_o
+     g.levels = (uint32_t)t.levels.size();
+     g.last_used = g_render_frame;
+     g_textures[t.id] = g;
+-    // GCN_TEXDUMP=<dir> writes every texture's top level as <dir>/tex_<id>.png, alpha
+-    // forced opaque, so a decoded texture can be looked at apart from the draw using it.
++    // GCN_TEXDUMP=<dir> writes every texture's top level as <dir>/tex_<id>_<hash>.png,
++    // alpha forced opaque, so a decoded texture can be looked at apart from the draw using
++    // it; the hash names its replacement (GCN_TEXTURES, texture.cpp).
+     static const char* dump = getenv("GCN_TEXDUMP");
++    static const bool dump_dir_made = dump && (plat_make_dirs(dump), true);
++    (void)dump_dir_made;
+     if (dump) {
+         std::vector<uint8_t> px((size_t)t.width * t.height * 4);
+         memcpy(px.data(), t.levels[0].data(), px.size());
+         for (size_t i = 3; i < px.size(); i += 4) px[i] = 255;
+         char path[512];
+-        snprintf(path, sizeof(path), "%s/tex_%u.png", dump, t.id);
++        snprintf(path, sizeof(path), "%s/tex_%u_%016llx.png", dump, t.id, (unsigned long long)t.hash);
+         write_png(path, px.data(), (int)t.width, (int)t.height);
+     }
+ }
+diff --git a/runtime/gx/texture.cpp b/runtime/gx/texture.cpp
+index 2dd18b8..64a7937 100644
+--- a/runtime/gx/texture.cpp
++++ b/runtime/gx/texture.cpp
+@@ -5,6 +5,9 @@
+ #include "gx.h"
+ #include "render.h"
+ #include "texture.h"
++#include <cstdio>
++#include <filesystem>
++#include <string>
+ #include <unordered_map>
+ 
+ namespace gx {
+@@ -395,6 +398,55 @@ static void efb_copy_palette(const TexParams& p, uint32_t copy_fmt, TexLookup& r
+     r.pal_bits = bits;
+ }
+ 
++// Replacement textures: GCN_TEXTURES=<dir> (default "textures" in the working directory,
++// if there is one) holds <hash>.rgba files, each the top level of a decoded texture as
++// RGBA8, rows top down, under the hash GCN_TEXLOG and GCN_TEXDUMP report for it (16 hex
++// digits). The size is the texture's own, or a whole multiple of it for a sharper one;
++// the replacement is the only level. The directory is listed once and a file is read
++// when its texture first appears.
++static const std::unordered_map<uint64_t, std::string>& replacement_files() {
++    static const std::unordered_map<uint64_t, std::string> files = [] {
++        std::unordered_map<uint64_t, std::string> m;
++        const char* env = getenv("GCN_TEXTURES");
++        const std::string dir = env && *env ? env : "textures";
++        std::error_code ec;
++        for (const auto& de : std::filesystem::directory_iterator(dir, ec)) {
++            const std::string name = de.path().filename().string();
++            if (name.size() != 16 + 5 || name.compare(16, 5, ".rgba") != 0) continue;
++            char* end = nullptr;
++            const uint64_t h = strtoull(name.substr(0, 16).c_str(), &end, 16);
++            if (end && *end == 0) m[h] = de.path().string();
++        }
++        if (!m.empty()) fprintf(stderr, "[tex] %zu replacement textures in %s\n", m.size(), dir.c_str());
++        return m;
++    }();
++    return files;
++}
++
++static void apply_replacement(TexData& td) {
++    const auto& files = replacement_files();
++    if (files.empty()) return;
++    auto it = files.find(td.hash);
++    if (it == files.end()) return;
++    FILE* f = fopen(it->second.c_str(), "rb");
++    if (!f) return;
++    std::vector<uint32_t> px;
++    uint32_t buf[1024];
++    for (size_t got; (got = fread(buf, 4, 1024, f)) > 0;) px.insert(px.end(), buf, buf + got);
++    fclose(f);
++    const size_t base = (size_t)td.width * td.height;
++    uint32_t scale = 1;
++    while (scale <= 16 && base * scale * scale < px.size()) scale++;
++    if (base * scale * scale != px.size()) {
++        fprintf(stderr, "[tex] %s: %zu pixels, not %ux%u or a multiple\n", it->second.c_str(), px.size(), td.width, td.height);
++        return;
++    }
++    td.width *= scale;
++    td.height *= scale;
++    td.levels.clear();
++    td.levels.push_back(std::move(px));
++}
++
+ TexLookup texture_lookup(const TexParams& p, std::vector<std::shared_ptr<TexData>>& new_textures) {
+     uint32_t addr = p.addr & 0x03FFFFFF;
+     // EFB copies at this address take priority (the copy isn't written back to RAM),
+@@ -482,6 +534,7 @@ TexLookup texture_lookup(const TexParams& p, std::vector<std::shared_ptr<TexData
+         w = w > 1 ? w / 2 : 1;
+         h = h > 1 ? h / 2 : 1;
+     }
++    apply_replacement(*td);
+     e.variants.push_back({pal_hash, td});
+     new_textures.push_back(td);
+     // GCN_TEXLOG=1 reports every texture decoded: where it came from, its shape, and how
+diff --git a/runtime/hle_os.cpp b/runtime/hle_os.cpp
+index c4e7015..4306489 100644
+--- a/runtime/hle_os.cpp
++++ b/runtime/hle_os.cpp
+@@ -163,7 +163,7 @@ void set_reset_handler(ResetHandler fn) { g_reset_handler = fn; }
+ void guest_reset(uint32_t kind, uint32_t code) {
+     static const char* const kinds[] = {"restart", "hot reset", "shutdown"};
+     fprintf(stderr, "[reset] the game reset the console (%s, code %u)\n", kind < 3 ? kinds[kind] : "unknown", code);
+-    input_log_end(); exi_card_flush();
++    input_log_end(); exi_card_flush(); host_profile_dump();
+     fflush(nullptr);
+     if (g_reset_handler && kind != 2) g_reset_handler(kind, code);
+     plat_exit_now(0);
+diff --git a/runtime/host_profile.cpp b/runtime/host_profile.cpp
+index 940781d..6ed7b4c 100644
+--- a/runtime/host_profile.cpp
++++ b/runtime/host_profile.cpp
+@@ -127,8 +127,11 @@ void host_profile_dump() {
+ #include <utility>
+ #include <vector>
+ 
++uint32_t gx_frames_submitted();
++
+ namespace {
+ std::atomic<bool> g_prof_on{false};
++std::atomic<bool> g_prof_stop{false}, g_prof_stopped{false};
+ std::mutex g_prof_mutex;
+ std::map<std::pair<uint64_t, uint32_t>, uint32_t> g_prof_hist;  // (module offset, thread) -> samples
+ uint64_t g_prof_total;
+@@ -172,10 +175,18 @@ void prof_write() {
+     plat_replace_file(tmp.c_str(), path);
+ }
+ 
++
+ void prof_main() {
++    // GCN_PROFILE_FRAME=<n>: sample from the nth frame submitted on, so a replay's profile
++    // is of one stretch of it (a race) rather than the menus and loading before it too.
++    if (const char* e = getenv("GCN_PROFILE_FRAME")) {
++        const uint32_t from = (uint32_t)atoi(e);
++        while (gx_frames_submitted() < from && !g_prof_stop) svcSleepThread(50000000);
++        fprintf(stderr, "profiling from frame %u\n", from);
++    }
+     const int every = getenv("GCN_PROFILE_EVERY") ? std::max(1, atoi(getenv("GCN_PROFILE_EVERY"))) : 10;
+     u64 next_write = armGetSystemTick() + armNsToTicks((u64)every * 1000000000ull);
+-    for (;;) {
++    while (!g_prof_stop) {
+         svcSleepThread(1000000);
+         std::vector<long> handles{g_prof_main};
+         for (const PlatThread& t : plat_threads()) handles.push_back(t.tid);
+@@ -216,6 +227,7 @@ void prof_main() {
+             next_write = armGetSystemTick() + armNsToTicks((u64)every * 1000000000ull);
+         }
+     }
++    g_prof_stopped = true;
+ }
+ }  // namespace
+ 
+@@ -228,7 +240,14 @@ void host_profile_start() {
+     plat_detach(std::thread(prof_main));
+     fprintf(stderr, "profiling to %s (main thread %lx)\n", getenv("GCN_PROFILE"), g_prof_main);
+ }
+-void host_profile_dump() { if (g_prof_on) prof_write(); }
++// At exit: the sampler stops first (it must not be writing as the SD card is unmounted),
++// then the last of it is written.
++void host_profile_dump() {
++    if (!g_prof_on) return;
++    g_prof_stop = true;
++    for (int i = 0; i < 200 && !g_prof_stopped; i++) svcSleepThread(5000000);
++    prof_write();
++}
+ 
+ #else
+ void host_profile_start() {}
+diff --git a/runtime/hw/di.cpp b/runtime/hw/di.cpp
+index a8a215c..45aa016 100644
+--- a/runtime/hw/di.cpp
++++ b/runtime/hw/di.cpp
+@@ -8,6 +8,9 @@ static bool g_busy;
+ 
+ #include "dtk.h"
+ #include <algorithm>
++#include <cstdio>
++#include <cstring>
++#include <string>
+ #include <vector>
+ 
+ // The image is a plain .iso, or a CISO: a 0x8000-byte header -- "CISO", a little-endian
+@@ -17,7 +20,69 @@ static bool g_busy;
+ static uint32_t g_ciso_block;             // 0 for a plain .iso
+ static std::vector<int32_t> g_ciso_map;   // disc block -> stored block, -1 if absent
+ 
++// Replacement files: GCN_DISC_FILES=<dir> (default "disc_files" in the working directory,
++// if there is one) holds files under their disc paths ("data/config/input.cfg"); each is
++// read in place of that file's bytes. The disc's file table is not rewritten, so a
++// replacement cannot be longer than the file it replaces; a shorter one is padded with
++// zeros to the original length.
++struct DiscOverlay { uint64_t off; std::vector<uint8_t> data; };
++static std::vector<DiscOverlay> g_overlays;
++
++static bool iso_read_raw(uint64_t offset, void* dst, uint32_t len);
++
+ bool iso_read(uint64_t offset, void* dst, uint32_t len) {
++    if (!iso_read_raw(offset, dst, len)) return false;
++    for (const DiscOverlay& o : g_overlays) {
++        const uint64_t a = std::max(offset, o.off), b = std::min(offset + len, o.off + o.data.size());
++        if (a < b) memcpy((uint8_t*)dst + (a - offset), o.data.data() + (a - o.off), (size_t)(b - a));
++    }
++    return true;
++}
++
++static uint32_t be32_at(const uint8_t* p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
++
++static void load_overlays() {
++    const char* env = getenv("GCN_DISC_FILES");
++    const std::string dir = env && *env ? env : "disc_files";
++    if (!plat_readable(dir.c_str())) {
++        if (env && *env) fprintf(stderr, "[disc] GCN_DISC_FILES=%s: no such directory\n", env);
++        return;
++    }
++    uint8_t hdr[0x430];
++    if (!iso_read_raw(0, hdr, sizeof(hdr))) return;
++    const uint32_t fst_off = be32_at(hdr + 0x424), fst_size = be32_at(hdr + 0x428);
++    std::vector<uint8_t> fst(fst_size);
++    if (fst_size < 12 || !iso_read_raw(fst_off, fst.data(), fst_size)) return;
++    const uint32_t n = be32_at(&fst[8]);
++    if ((uint64_t)n * 12 > fst_size) return;
++    const char* names = (const char*)&fst[(size_t)n * 12];
++    std::vector<std::pair<uint32_t, std::string>> dirs;  // (end entry, path so far)
++    for (uint32_t i = 1; i < n; i++) {
++        while (!dirs.empty() && i >= dirs.back().first) dirs.pop_back();
++        const uint8_t* e = &fst[(size_t)i * 12];
++        const std::string name = names + (be32_at(e) & 0xFFFFFF);
++        const std::string path = (dirs.empty() ? "" : dirs.back().second + "/") + name;
++        if (e[0] == 1) { dirs.push_back({be32_at(e + 8), path}); continue; }
++        const std::string host = dir + "/" + path;
++        if (!plat_readable(host.c_str())) continue;
++        FILE* f = fopen(host.c_str(), "rb");
++        if (!f) continue;
++        std::vector<uint8_t> data;
++        uint8_t buf[4096];
++        for (size_t got; (got = fread(buf, 1, sizeof(buf), f)) > 0;) data.insert(data.end(), buf, buf + got);
++        fclose(f);
++        const uint32_t size = be32_at(e + 8);
++        if (data.size() > size) {
++            fprintf(stderr, "[disc] %s is %zu bytes, longer than the disc's %u: not used\n", host.c_str(), data.size(), size);
++            continue;
++        }
++        data.resize(size, 0);
++        g_overlays.push_back({be32_at(e + 4), std::move(data)});
++        fprintf(stderr, "[disc] %s replaced from %s\n", path.c_str(), host.c_str());
++    }
++}
++
++static bool iso_read_raw(uint64_t offset, void* dst, uint32_t len) {
+     if (!g_ciso_block) return plat_read_at(g_iso, offset, dst, len);
+     uint8_t* p = (uint8_t*)dst;
+     while (len) {
+@@ -47,6 +112,7 @@ void di_init(const char* iso_path) {
+             if (hdr[8 + i] == 1) g_ciso_map[i] = stored++;
+         LOG(LOG_DVD, "CISO image: %u-byte blocks, %d stored", g_ciso_block, stored);
+     }
++    load_overlays();
+ }
+ 
+ static void di_update_irq() {
+diff --git a/runtime/input_log.cpp b/runtime/input_log.cpp
+index e26a190..177a8a2 100644
+--- a/runtime/input_log.cpp
++++ b/runtime/input_log.cpp
+@@ -30,6 +30,7 @@ FILE* g_out;
+ PadState g_last[4];
+ bool g_have_last[4];
+ std::mutex g_mutex;
++std::atomic<bool> g_replay_finished{false};
+ // Lines are flushed by a writer thread a few times a second, not each as it is written:
+ // on a console whose file system is a service, every flush is a synchronous request of
+ // a millisecond or more, and a slow stretch logs a clock jump per frame -- the flushes
+@@ -289,6 +290,8 @@ void input_log_jump(uint64_t at, uint64_t edges) {
+     g_dirty = true;
+ }
+ 
++bool input_replay_finished() { return g_replay_finished; }
++
+ uint64_t input_replay_next_jump_at() { return g_next_jump_at.load(); }
+ 
+ uint64_t input_replay_take_jump(uint64_t count) {
+@@ -363,6 +366,7 @@ bool input_pad_poll(int chan, PadState& s) {
+             if (!said) {
+                 said = true;
+                 fprintf(stderr, "[input] replay finished at poll %u (frame %u); live input from here\n", g_poll_seq, gx_frames_submitted());
++                g_replay_finished = true;
+             }
+         } else {
+             s = g_replay_state[chan];
+@@ -370,6 +374,18 @@ bool input_pad_poll(int chan, PadState& s) {
+         }
+     }
+     record(chan, s);
++    // GCN_RAMHASH=<n>: a hash of all of RAM every n polls, at the same points of every run
++    // of a log, so two runs (two platforms, two builds) can be compared to find the first
++    // poll where the guest's state parted. A run against itself shows what is not
++    // deterministic (whatever other threads write behind the guest's back).
++    static const uint32_t ramhash = getenv("GCN_RAMHASH") ? (uint32_t)atoi(getenv("GCN_RAMHASH")) : 0;
++    if (ramhash && g_poll_seq % ramhash == 0) {
++        extern uint8_t* g_mem;
++        const uint64_t* p = (const uint64_t*)g_mem;
++        uint64_t h = 1469598103934665603ull;
++        for (size_t i = 0; i < RAM_SIZE / 8; i++) h = (h ^ p[i]) * 1099511628211ull;
++        fprintf(stderr, "[ramhash] poll %u frame %u %016llx\n", g_poll_seq, gx_frames_submitted(), (unsigned long long)h);
++    }
+     g_poll_seq++;
+     return replayed;
+ }
+diff --git a/runtime/input_log.h b/runtime/input_log.h
+index c69f890..2058f63 100644
+--- a/runtime/input_log.h
++++ b/runtime/input_log.h
+@@ -36,6 +36,8 @@ bool input_replay_load(const std::string& dir, std::string& memcard_out);
+ // Called on a normal exit and from the crash and check handlers, so that a replay holds
+ // the last state up to the instant the run stopped.
+ void input_log_end();
++// A replay has run out of recorded input (live input from then on).
++bool input_replay_finished();
+ 
+ // Called by the SI layer each time the guest polls a pad, with the live state in `s`.
+ // While a replay is loaded and not yet past its end, overwrites `s` with the logged state
+diff --git a/runtime/main.cpp b/runtime/main.cpp
+index 66391ae..2c1bab2 100644
+--- a/runtime/main.cpp
++++ b/runtime/main.cpp
+@@ -117,7 +117,7 @@ static void on_interrupt() {
+         else { fwrite(g_mem, 1, RAM_SIZE, f); fclose(f); fprintf(stderr, "RAM written to %s\n", path); }
+     }
+     plat_watchdog(2, 2);  // never hang in here (stdio locks may be held by other threads)
+-    input_log_end(); exi_card_flush();
++    input_log_end(); exi_card_flush(); host_profile_dump();
+     input_map_shutdown();  // a wheel left pushing is a wheel pushing at nobody
+     debug_dump_threads();
+     plat_exit_now(1);
+@@ -133,7 +133,7 @@ static void on_fault(const void* fault_addr, int code) {
+     else
+         fprintf(stderr, "\nFAULT: host address %p (code %d)\n", fault_addr, code);
+     plat_watchdog(2, 2);
+-    input_log_end(); exi_card_flush();
++    input_log_end(); exi_card_flush(); host_profile_dump();
+     input_map_shutdown();
+     plat_backtrace_print();
+     debug_dump_threads();
+@@ -154,6 +154,84 @@ static uint8_t axis_to_u8(int v, bool invert) {
+     return (uint8_t)std::clamp(r, 0, 255);
+ }
+ 
++// Which pad buttons each of the game controller's buttons and triggers presses.
++// GCN_PAD_MAP (else the game's gcn_add_game(PAD_MAP), else the GameCube's own positions)
++// is a list of <control>=<buttons>: controls south east west north (the face buttons by
++// position), lb rb lt rt, back start ls rs and the d-pad's up down left right; buttons
++// A B X Y Z L R start up down left right, joined with + to press several at once, or
++// nothing for none. "east=A,south=B" puts the pad's A and B where a Nintendo controller
++// prints them. L or R pressed by a button is pressed fully, its analog level too.
++struct PadLayout {
++    std::vector<std::pair<SDL_GameControllerButton, uint32_t>> buttons;
++    uint32_t triggers[2] = {PAD_L, PAD_R};
++};
++
++static void add_pad_bits(PadState& p, uint32_t bits) {
++    p.buttons |= bits;
++    if (bits & PAD_L) p.trig_l = 255;
++    if (bits & PAD_R) p.trig_r = 255;
++}
++
++#ifndef GCN_DEFAULT_PAD_MAP
++#define GCN_DEFAULT_PAD_MAP ""
++#endif
++
++static const PadLayout& pad_layout() {
++    static const PadLayout layout = [] {
++        PadLayout l;
++        std::vector<std::pair<std::string, uint32_t>> map = {
++            {"south", PAD_A}, {"west", PAD_B}, {"east", PAD_X}, {"north", PAD_Y},
++            {"start", PAD_START}, {"rb", PAD_Z}, {"lb", 0}, {"back", 0}, {"ls", 0}, {"rs", 0},
++            {"lt", PAD_L}, {"rt", PAD_R},
++            {"up", PAD_UP}, {"down", PAD_DOWN}, {"left", PAD_LEFT}, {"right", PAD_RIGHT}};
++        static const std::pair<const char*, uint32_t> kBits[] = {
++            {"A", PAD_A}, {"B", PAD_B}, {"X", PAD_X}, {"Y", PAD_Y}, {"Z", PAD_Z}, {"L", PAD_L}, {"R", PAD_R},
++            {"start", PAD_START}, {"up", PAD_UP}, {"down", PAD_DOWN}, {"left", PAD_LEFT}, {"right", PAD_RIGHT}};
++        auto apply = [&](const std::string& spec, const char* from) {
++            size_t pos = 0;
++            while (pos < spec.size()) {
++                size_t end = spec.find_first_of(", ", pos);
++                if (end == std::string::npos) end = spec.size();
++                const std::string item = spec.substr(pos, end - pos);
++                pos = end + 1;
++                if (item.empty()) continue;
++                const size_t eq = item.find('=');
++                auto it = std::find_if(map.begin(), map.end(), [&](const auto& m) { return m.first == item.substr(0, eq); });
++                if (eq == std::string::npos || it == map.end()) { fprintf(stderr, "[pad] %s: no control \"%s\"\n", from, item.c_str()); continue; }
++                uint32_t bits = 0;
++                std::string rest = item.substr(eq + 1);
++                while (!rest.empty()) {
++                    const size_t plus = rest.find('+');
++                    const std::string name = rest.substr(0, plus);
++                    rest = plus == std::string::npos ? "" : rest.substr(plus + 1);
++                    auto b = std::find_if(std::begin(kBits), std::end(kBits), [&](const auto& k) { return name == k.first; });
++                    if (b == std::end(kBits)) fprintf(stderr, "[pad] %s: no button \"%s\"\n", from, name.c_str());
++                    else bits |= b->second;
++                }
++                it->second = bits;
++            }
++        };
++        apply(GCN_DEFAULT_PAD_MAP, "the game's PAD_MAP");
++        if (const char* e = getenv("GCN_PAD_MAP")) apply(e, "GCN_PAD_MAP");
++        static const std::pair<const char*, SDL_GameControllerButton> kControls[] = {
++            {"south", SDL_CONTROLLER_BUTTON_A}, {"east", SDL_CONTROLLER_BUTTON_B},
++            {"west", SDL_CONTROLLER_BUTTON_X}, {"north", SDL_CONTROLLER_BUTTON_Y},
++            {"start", SDL_CONTROLLER_BUTTON_START}, {"back", SDL_CONTROLLER_BUTTON_BACK},
++            {"lb", SDL_CONTROLLER_BUTTON_LEFTSHOULDER}, {"rb", SDL_CONTROLLER_BUTTON_RIGHTSHOULDER},
++            {"ls", SDL_CONTROLLER_BUTTON_LEFTSTICK}, {"rs", SDL_CONTROLLER_BUTTON_RIGHTSTICK},
++            {"up", SDL_CONTROLLER_BUTTON_DPAD_UP}, {"down", SDL_CONTROLLER_BUTTON_DPAD_DOWN},
++            {"left", SDL_CONTROLLER_BUTTON_DPAD_LEFT}, {"right", SDL_CONTROLLER_BUTTON_DPAD_RIGHT}};
++        for (const auto& [name, bits] : map) {
++            if (name == "lt") { l.triggers[0] = bits; continue; }
++            if (name == "rt") { l.triggers[1] = bits; continue; }
++            for (const auto& [cname, btn] : kControls)
++                if (name == cname && bits) l.buttons.push_back({btn, bits});
++        }
++        return l;
++    }();
++    return layout;
++}
++
+ // The keyboard, the first game controller and controls.txt, merged into `p`: buttons are
+ // added, and a stick or trigger is taken over only while it is pushed, so that they can
+ // share the pad with a headset's controllers (xr_desktop.cpp).
+@@ -181,27 +259,28 @@ static void merge_desktop_pad(PadState& p) {
+         p.stick_y = (uint8_t)(128 + sy);
+     }
+     if (g_ctrl) {
+-        auto b = [&](SDL_GameControllerButton btn) { return SDL_GameControllerGetButton(g_ctrl, btn); };
+-        if (b(SDL_CONTROLLER_BUTTON_A)) p.buttons |= PAD_A;
+-        if (b(SDL_CONTROLLER_BUTTON_X)) p.buttons |= PAD_B;
+-        if (b(SDL_CONTROLLER_BUTTON_B)) p.buttons |= PAD_X;
+-        if (b(SDL_CONTROLLER_BUTTON_Y)) p.buttons |= PAD_Y;
+-        if (b(SDL_CONTROLLER_BUTTON_START)) p.buttons |= PAD_START;
+-        if (b(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)) p.buttons |= PAD_Z;
+-        if (b(SDL_CONTROLLER_BUTTON_DPAD_UP)) p.buttons |= PAD_UP;
+-        if (b(SDL_CONTROLLER_BUTTON_DPAD_DOWN)) p.buttons |= PAD_DOWN;
+-        if (b(SDL_CONTROLLER_BUTTON_DPAD_LEFT)) p.buttons |= PAD_LEFT;
+-        if (b(SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) p.buttons |= PAD_RIGHT;
++        const PadLayout& lay = pad_layout();
++        for (const auto& [btn, bits] : lay.buttons)
++            if (SDL_GameControllerGetButton(g_ctrl, btn)) add_pad_bits(p, bits);
+         int lx = SDL_GameControllerGetAxis(g_ctrl, SDL_CONTROLLER_AXIS_LEFTX);
+         int ly = SDL_GameControllerGetAxis(g_ctrl, SDL_CONTROLLER_AXIS_LEFTY);
+         if (abs(lx) > 4000 || abs(ly) > 4000) { p.stick_x = axis_to_u8(lx, false); p.stick_y = axis_to_u8(ly, true); }
+         int rx = SDL_GameControllerGetAxis(g_ctrl, SDL_CONTROLLER_AXIS_RIGHTX);
+         int ry = SDL_GameControllerGetAxis(g_ctrl, SDL_CONTROLLER_AXIS_RIGHTY);
+         if (abs(rx) > 1000 || abs(ry) > 1000) { p.cstick_x = axis_to_u8(rx, false); p.cstick_y = axis_to_u8(ry, true); }
+-        int lt = SDL_GameControllerGetAxis(g_ctrl, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
+-        int rt = SDL_GameControllerGetAxis(g_ctrl, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+-        if (lt > 1000) { p.trig_l = std::max(p.trig_l, (uint8_t)(lt * 255 / 32767)); if (lt > 30000) p.buttons |= PAD_L; }
+-        if (rt > 1000) { p.trig_r = std::max(p.trig_r, (uint8_t)(rt * 255 / 32767)); if (rt > 30000) p.buttons |= PAD_R; }
++        // A trigger mapped to the pad's own L or R alone stays analog; mapped to anything
++        // else it is a button, pressed past half way.
++        const int trig[2] = {SDL_GameControllerGetAxis(g_ctrl, SDL_CONTROLLER_AXIS_TRIGGERLEFT),
++                             SDL_GameControllerGetAxis(g_ctrl, SDL_CONTROLLER_AXIS_TRIGGERRIGHT)};
++        for (int i = 0; i < 2; i++) {
++            const uint32_t bits = lay.triggers[i];
++            if (bits == PAD_L || bits == PAD_R) {
++                uint8_t& level = bits == PAD_L ? p.trig_l : p.trig_r;
++                if (trig[i] > 1000) { level = std::max(level, (uint8_t)(trig[i] * 255 / 32767)); if (trig[i] > 30000) p.buttons |= bits; }
++            } else if (trig[i] > 16000) {
++                add_pad_bits(p, bits);
++            }
++        }
+     }
+     input_map_apply(p);
+     // The pad's rumble motor on the gamepad, renewed while it runs.
+@@ -231,6 +310,19 @@ static bool pump_events() {
+             g_ctrl = SDL_GameControllerOpen(e.cdevice.which);
+         else if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_ESCAPE) { fprintf(stderr, "[quit] Escape\n"); running = false; }
+     }
++    // GCN_EXIT_AFTER_REPLAY=<seconds>: quit that long after a replay runs out, so an
++    // unattended replay (on a console, say) ends by itself with its logs written.
++    static const char* after = getenv("GCN_EXIT_AFTER_REPLAY");
++    static std::chrono::steady_clock::time_point done_at;
++    static bool done = false;
++    if (after && running && input_replay_finished()) {
++        const auto now = std::chrono::steady_clock::now();
++        if (!done) { done = true; done_at = now; }
++        if (now - done_at >= std::chrono::milliseconds((long long)(atof(after) * 1000))) {
++            fprintf(stderr, "[quit] the replay finished %s s ago (GCN_EXIT_AFTER_REPLAY)\n", after);
++            running = false;
++        }
++    }
+     return running;
+ }
+ 
+@@ -418,7 +510,7 @@ int main(int argc, char** argv) {
+     if (vr) {
+         const int rc = xr_desktop_main({win, pump_events, merge_desktop_pad}, iso);
+         record::finish();
+-        input_log_end(); exi_card_flush();
++        input_log_end(); exi_card_flush(); host_profile_dump();
+         input_map_shutdown();
+         threads_request_quit();
+         plat_exit_now(rc);
+@@ -508,7 +600,7 @@ int main(int argc, char** argv) {
+         }
+     }
+     record::finish();
+-    input_log_end(); exi_card_flush();
++    input_log_end(); exi_card_flush(); host_profile_dump();
+     input_map_shutdown();
+     threads_request_quit();
+     plat_exit_now(0);
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index 8905831..4a91492 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -435,7 +435,7 @@ void debug_guest_check(const char* where) {
+     if (!what) return;
+     fprintf(stderr, "\nGUEST CHECK FAILED at %s, frame %u, guest time %.4f s:\n  %s\n", where,
+             (unsigned)gx_frames_submitted(), (double)now_ticks() / TB_FREQ, what);
+-    input_log_end(); exi_card_flush();
++    input_log_end(); exi_card_flush(); host_profile_dump();
+     debug_dump_threads();
+     if (getenv("GCN_GUEST_CHECK_CONTINUE")) { g_guest_check = nullptr; return; }
+     plat_exit_now(3);
+-- 
+2.56.1.windows.1
+
+
+From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 20:28:35 +0100
+Subject: [PATCH 09/10] Switch: exit cleanly, find replacement files, profile
+ into the log
+
+- Exit pauses the runtime's threads (the registered roles and the main
+  thread) with the heap and stdio locks held, closes the services and
+  ends the process. libnx's _exit handed the process back to the loader
+  with those threads still running in the unmapped executable.
+- Disc file overlays test for a directory with stat: plat_readable opens
+  a file, which fails on a directory on the Switch, so the overlay
+  directory was never seen there.
+- Replacement textures: the hash was parsed from a temporary string that
+  was gone by the time the parse's end pointer was checked, so every
+  name was rejected on the Switch. The listing also says what it found
+  when nothing matched.
+- GCN_PROFILE=- writes the profile once, at exit, into the log (which
+  nxlink streams back), and the profile lists samples it could not take.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/gx/texture.cpp   | 37 +++++++++++++++++++++++-----
+ runtime/host_profile.cpp | 52 +++++++++++++++++++++++++++++++++-------
+ runtime/hw/di.cpp        |  5 +++-
+ runtime/platform.cpp     | 48 +++++++++++++++++++++++++++++++++++--
+ 4 files changed, 124 insertions(+), 18 deletions(-)
+
+diff --git a/runtime/gx/texture.cpp b/runtime/gx/texture.cpp
+index 64a7937..94e8240 100644
+--- a/runtime/gx/texture.cpp
++++ b/runtime/gx/texture.cpp
+@@ -5,8 +5,14 @@
+ #include "gx.h"
+ #include "render.h"
+ #include "texture.h"
++#include <cerrno>
+ #include <cstdio>
++#include <cstring>
++#ifdef _WIN32
+ #include <filesystem>
++#else
++#include <dirent.h>
++#endif
+ #include <string>
+ #include <unordered_map>
+ 
+@@ -409,14 +415,33 @@ static const std::unordered_map<uint64_t, std::string>& replacement_files() {
+         std::unordered_map<uint64_t, std::string> m;
+         const char* env = getenv("GCN_TEXTURES");
+         const std::string dir = env && *env ? env : "textures";
+-        std::error_code ec;
+-        for (const auto& de : std::filesystem::directory_iterator(dir, ec)) {
+-            const std::string name = de.path().filename().string();
+-            if (name.size() != 16 + 5 || name.compare(16, 5, ".rgba") != 0) continue;
++        auto add = [&](const std::string& name) {
++            if (name.size() != 16 + 5 || name.compare(16, 5, ".rgba") != 0) return;
++            const std::string digits = name.substr(0, 16);  // outlives end, which points into it
+             char* end = nullptr;
+-            const uint64_t h = strtoull(name.substr(0, 16).c_str(), &end, 16);
+-            if (end && *end == 0) m[h] = de.path().string();
++            const uint64_t h = strtoull(digits.c_str(), &end, 16);
++            if (end && *end == 0) m[h] = dir + "/" + name;
++        };
++#ifdef _WIN32
++        std::error_code ec;
++        for (const auto& de : std::filesystem::directory_iterator(dir, ec)) add(de.path().filename().string());
++#else
++        // POSIX's listing: std::filesystem's finds nothing on some C libraries (the Switch's).
++        int entries = 0;
++        std::string first;
++        if (DIR* d = opendir(dir.c_str())) {
++            while (const dirent* de = readdir(d)) {
++                if (!entries++) first = de->d_name;
++                add(de->d_name);
++            }
++            closedir(d);
++            if (m.empty() && entries)
++                fprintf(stderr, "[tex] %s: %d entries (the first \"%s\"), none <16 hex digits>.rgba\n", dir.c_str(),
++                        entries, first.c_str());
++        } else if (env || errno != ENOENT) {
++            fprintf(stderr, "[tex] %s: %s\n", dir.c_str(), strerror(errno));
+         }
++#endif
+         if (!m.empty()) fprintf(stderr, "[tex] %zu replacement textures in %s\n", m.size(), dir.c_str());
+         return m;
+     }();
+diff --git a/runtime/host_profile.cpp b/runtime/host_profile.cpp
+index 6ed7b4c..1b85d10 100644
+--- a/runtime/host_profile.cpp
++++ b/runtime/host_profile.cpp
+@@ -20,6 +20,7 @@
+ 
+ #if defined(__linux__) && (defined(__aarch64__) || defined(__x86_64__))
+ #include <algorithm>
++#include <cstring>
+ #include <atomic>
+ #include <chrono>
+ #include <thread>
+@@ -140,16 +141,27 @@ uint64_t g_prof_total;
+ constexpr int kStack = 8;
+ using StackKey = std::array<uint64_t, kStack>;
+ std::map<StackKey, uint32_t> g_prof_stacks;
++// Samples that could not be taken, per thread: the pause refused, or the context unread,
++// with the last refusal's result code. A thread that is often unpausable shows its time
++// nowhere else, so a profile without these would hide it.
++struct Missed { uint32_t pause = 0, ctx = 0; uint32_t rc = 0; };
++std::map<uint32_t, Missed> g_prof_missed;
+ long g_prof_main;  // the thread that started it: the frontend's, which records no role
+ uint64_t g_prof_base;
+ 
+-void prof_write() {
++// GCN_PROFILE=- writes the profile once, at exit, into the log ("[prof] " before each
++// line), which a log streamed to a PC (nxlink) carries back without a file transfer.
++void prof_write(bool final) {
+     const char* path = getenv("GCN_PROFILE");
++    const bool to_log = !strcmp(path, "-");
++    if (to_log && !final) return;
+     std::vector<std::pair<uint32_t, std::pair<uint64_t, uint32_t>>> rows;
+     std::vector<std::pair<uint32_t, StackKey>> stacks;
++    std::map<uint32_t, Missed> missed;
+     uint64_t total;
+     {
+         std::lock_guard<std::mutex> lk(g_prof_mutex);
++        missed = g_prof_missed;
+         for (const auto& [k, v] : g_prof_hist) rows.push_back({v, k});
+         for (const auto& [k, v] : g_prof_stacks) stacks.push_back({v, k});
+         total = g_prof_total;
+@@ -161,16 +173,24 @@ void prof_write() {
+     // Written beside and then renamed over: the process can be ended from the HOME menu
+     // at any moment, and a half-written file would lose what matters most.
+     const std::string tmp = std::string(path) + ".tmp";
+-    FILE* f = fopen(tmp.c_str(), "w");
++    FILE* f = to_log ? stderr : fopen(tmp.c_str(), "w");
+     if (!f) return;
+-    fprintf(f, "# %llu samples\n", (unsigned long long)total);
++    const char* pre = to_log ? "[prof] " : "";
++    fprintf(f, "%s# %llu samples\n", pre, (unsigned long long)total);
++    // "# missed <thread> <pause refused> <context unread> <last result>"
++    for (const auto& [h, m] : missed) fprintf(f, "%s# missed %u %u %u 0x%x\n", pre, h, m.pause, m.ctx, m.rc);
+     // "# stack <count> <thread> <pc> <lr> <return addresses...>", offsets in hex.
+     for (const auto& [count, k] : stacks) {
+-        fprintf(f, "# stack %u %llu", count, (unsigned long long)k[0]);
++        fprintf(f, "%s# stack %u %llu", pre, count, (unsigned long long)k[0]);
+         for (int i = 1; i < kStack; i++) fprintf(f, " %llx", (unsigned long long)k[i]);
+         fprintf(f, "\n");
+     }
+-    for (const auto& [count, k] : rows) fprintf(f, "%u %u exe+0x%llx\n", count, k.second, (unsigned long long)k.first);
++    for (const auto& [count, k] : rows)
++        fprintf(f, "%s%u %u exe+0x%llx\n", pre, count, k.second, (unsigned long long)k.first);
++    if (to_log) {
++        fflush(f);
++        return;
++    }
+     fclose(f);
+     plat_replace_file(tmp.c_str(), path);
+ }
+@@ -192,9 +212,23 @@ void prof_main() {
+         for (const PlatThread& t : plat_threads()) handles.push_back(t.tid);
+         for (long h : handles) {
+             if (!h || h == (long)threadGetCurHandle()) continue;
+-            if (R_FAILED(svcSetThreadActivity((Handle)h, ThreadActivity_Paused))) continue;
++            const Result prc = svcSetThreadActivity((Handle)h, ThreadActivity_Paused);
++            if (R_FAILED(prc)) {
++                std::lock_guard<std::mutex> lk(g_prof_mutex);
++                Missed& m = g_prof_missed[(uint32_t)h];
++                m.pause++;
++                m.rc = prc;
++                continue;
++            }
+             ThreadContext ctx;
+-            const bool ok = R_SUCCEEDED(svcGetThreadContext3(&ctx, (Handle)h));
++            const Result crc = svcGetThreadContext3(&ctx, (Handle)h);
++            const bool ok = R_SUCCEEDED(crc);
++            if (!ok) {
++                std::lock_guard<std::mutex> lk(g_prof_mutex);
++                Missed& m = g_prof_missed[(uint32_t)h];
++                m.ctx++;
++                m.rc = crc;
++            }
+             // While it is paused its stack holds still: walk the frame records (no
+             // allocation here, the paused thread may hold the heap's lock).
+             StackKey key{};
+@@ -223,7 +257,7 @@ void prof_main() {
+             g_prof_total++;
+         }
+         if (armGetSystemTick() >= next_write) {
+-            prof_write();
++            prof_write(false);
+             next_write = armGetSystemTick() + armNsToTicks((u64)every * 1000000000ull);
+         }
+     }
+@@ -246,7 +280,7 @@ void host_profile_dump() {
+     if (!g_prof_on) return;
+     g_prof_stop = true;
+     for (int i = 0; i < 200 && !g_prof_stopped; i++) svcSleepThread(5000000);
+-    prof_write();
++    prof_write(true);
+ }
+ 
+ #else
+diff --git a/runtime/hw/di.cpp b/runtime/hw/di.cpp
+index 45aa016..39197b4 100644
+--- a/runtime/hw/di.cpp
++++ b/runtime/hw/di.cpp
+@@ -11,6 +11,7 @@ static bool g_busy;
+ #include <cstdio>
+ #include <cstring>
+ #include <string>
++#include <sys/stat.h>
+ #include <vector>
+ 
+ // The image is a plain .iso, or a CISO: a 0x8000-byte header -- "CISO", a little-endian
+@@ -44,7 +45,9 @@ static uint32_t be32_at(const uint8_t* p) { return (uint32_t)p[0] << 24 | (uint3
+ static void load_overlays() {
+     const char* env = getenv("GCN_DISC_FILES");
+     const std::string dir = env && *env ? env : "disc_files";
+-    if (!plat_readable(dir.c_str())) {
++    // A directory: plat_readable opens a file, which a directory is not everywhere.
++    struct stat st;
++    if (stat(dir.c_str(), &st) != 0 || !(st.st_mode & S_IFDIR)) {
+         if (env && *env) fprintf(stderr, "[disc] GCN_DISC_FILES=%s: no such directory\n", env);
+         return;
+     }
+diff --git a/runtime/platform.cpp b/runtime/platform.cpp
+index 1f5dd1d..a5b7153 100644
+--- a/runtime/platform.cpp
++++ b/runtime/platform.cpp
+@@ -201,14 +201,18 @@ void plat_audio_thread() {}  // the audio library raises its own thread's priori
+ // so a stray access faults as it does with PROT_NONE on the desktop.
+ #include <arpa/inet.h>  // struct in_addr, for nxlink.h's __nxlink_host
+ #include <switch.h>
++#include <malloc.h>  // __malloc_lock
++#include <sys/lock.h>
+ #include <fcntl.h>
+ #include <unistd.h>
+ #include <pthread.h>
+ 
+ extern "C" int __system_argc;
+ extern "C" char** __system_argv;
++static Handle g_sw_main_thread = INVALID_HANDLE;  // for sw_exit
+ 
+ void plat_early_init() {
++    g_sw_main_thread = envGetMainThreadHandle();
+     // No environment on the console: `--env=NAME=VALUE` arguments (nxlink passes the ones
+     // after the file) stand in for it, for the GCN_* switches. main skips them.
+     for (int i = 1; i < __system_argc; i++) {
+@@ -322,14 +326,54 @@ done:
+     fflush(stderr);
+ }
+ 
++// Leaving. libnx's exit hands the process back to the homebrew loader, which unmaps the
++// executable -- while the runtime's threads (the guest's, audio, the GPU front end, the
++// log flusher) still run in it: each crash report showed them faulting on the unmapped
++// code. And a static destructor or a closed service can pull the ground from under them
++// before that. So every other thread is paused first, holding none of the C library's
++// locks; then the services close (__appExit: the SD card, the applet, sockets) and the
++// process ends, the console going back to the HOME menu. Static destructors are skipped:
++// files were closed by those who wrote them.
++extern "C" void __appExit(void);
++
++static void sw_exit(int code) {
++    fflush(nullptr);
++    svcSleepThread(50'000'000);  // a streamed log's last lines leave the socket
++    // No paused thread may hold the heap's or stdio's lock: this thread takes them (they
++    // are recursive, so it can still use both) before the others stop.
++    __malloc_lock(_REENT);
++    flockfile(stderr);
++    flockfile(stdout);
++    const Handle self = threadGetCurHandle();
++    int paused = 0, failed = 0;
++    auto pause = [&](Handle h) {
++        if (h == INVALID_HANDLE || h == self) return;
++        if (R_SUCCEEDED(svcSetThreadActivity(h, ThreadActivity_Paused))) paused++;
++        else failed++;
++    };
++    // The runtime's threads: the guest's, the GPU front end's and the transform workers
++    // (plat_thread_role registers them), and the main thread, which libnx did not start.
++    pause(g_sw_main_thread);
++    for (const PlatThread& t : plat_threads()) pause((Handle)t.tid);
++    u64 ids[256];
++    s32 total = -1;
++    const Result rc = svcGetThreadList(&total, ids, 256, INVALID_HANDLE);
++    fprintf(stderr, "[exit] code %d: paused %d threads (%d refused) of the process's %d\n", code, paused, failed,
++            R_SUCCEEDED(rc) ? (int)total : -1);
++    fflush(stderr);
++    svcSleepThread(50'000'000);
++    __appExit();
++    svcExitProcess();
++}
++
+ void plat_watchdog(int seconds, int exit_code) {
+     plat_detach(std::thread([seconds, exit_code] {
+         std::this_thread::sleep_for(std::chrono::seconds(seconds));
+-        _exit(exit_code);
++        sw_exit(exit_code);
+     }));
+ }
+ 
+-void plat_exit_now(int code) { _exit(code); }
++void plat_exit_now(int code) { sw_exit(code); }
+ void plat_relaunch(char**) {}  // no exec: a reset handler on Switch restarts in-process or exits
+ 
+ // No signals: a crash reaches libnx's exception hook, on its own stack, with the faulting
+-- 
+2.56.1.windows.1
+
+
+From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 20:28:35 +0100
+Subject: [PATCH 10/10] Guest loads and stores: inline fast path for main RAM
+
+An access to main RAM through the BATs is tested and done inline (an
+add, a compare, the access and a byte swap); registers, the page-table
+range and physical addresses go to out-of-line cold functions. GCC had
+turned each access into a call to a private copy of the whole helper,
+since the generated functions are too large for its inlining limits, so
+the fast halves are always_inline. Identical RAM hashes over a replay;
+about 4% faster on the Switch in a heavy race scene.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/recomp.h | 77 ++++++++++++++++++++++++++++++++++++++++--------
+ 1 file changed, 64 insertions(+), 13 deletions(-)
+
+diff --git a/runtime/recomp.h b/runtime/recomp.h
+index 727655a..6a5ca5c 100644
+--- a/runtime/recomp.h
++++ b/runtime/recomp.h
+@@ -149,25 +149,60 @@ void mmio_write8(uint32_t a, uint8_t v);
+ #define LIKELY(x) GCN_LIKELY(x)
+ #define UNLIKELY(x) GCN_UNLIKELY(x)
+ 
+-static inline uint32_t LD32(uint32_t a) {
++/* Guest loads and stores. Nearly every one is to main RAM through the BATs (0x80000000
++   and its uncached mirror at 0xC0000000, below the registers at 0xC8000000): that case is
++   tested and done here, inline -- an add, a compare, the access and a byte swap -- and
++   everything else (the registers, the page-table range, physical addresses) goes to an
++   out-of-line function, kept out of the way. With the whole test inline instead, compilers
++   made each access a call to a private copy of these, some sixteen instructions and a
++   call and return around a two-instruction load: a third of the guest's own time. And
++   the generated functions are so large that a compiler's own limits refuse to inline
++   even this much into them, so it is forced (the slow halves stay out of line). */
++#if defined(_MSC_VER)
++#define GCN_SLOW static __declspec(noinline)
++#define GCN_FAST static __forceinline
++#else
++#define GCN_SLOW static __attribute__((noinline, cold))
++#define GCN_FAST static inline __attribute__((always_inline))
++#endif
++#define GCN_RAM_VIEW(a) ((uint32_t)((uint32_t)(a) - 0x80000000u) < 0x48000000u)
++#define GCN_RAM_PTR(a) (GCN_MEM + ((uint32_t)(a) & 0x3FFFFFFFu))
++
++GCN_SLOW uint32_t LD32_slow(uint32_t a) {
+     if (UNLIKELY(IS_MMIO(a))) return mmio_read32(a);
+     uint32_t v; memcpy(&v, HOST(a), 4); return GCN_BSWAP32(v);
+ }
+-static inline uint32_t LD16(uint32_t a) {
++GCN_SLOW uint32_t LD16_slow(uint32_t a) {
+     if (UNLIKELY(IS_MMIO(a))) return mmio_read16(a);
+     uint16_t v; memcpy(&v, HOST(a), 2); return GCN_BSWAP16(v);
+ }
+-static inline uint32_t LDS16(uint32_t a) { return (uint32_t)(int32_t)(int16_t)LD16(a); }
+-static inline uint32_t LD8(uint32_t a) {
++GCN_SLOW uint32_t LD8_slow(uint32_t a) {
+     if (UNLIKELY(IS_MMIO(a))) return mmio_read8(a);
+     return *HOST(a);
+ }
+-static inline uint32_t LD32BR(uint32_t a) { return GCN_BSWAP32(LD32(a)); }
+-static inline uint32_t LD16BR(uint32_t a) { return GCN_BSWAP16((uint16_t)LD16(a)); }
+-static inline uint64_t LD64(uint32_t a) {
++GCN_SLOW uint64_t LD64_slow(uint32_t a) {
+     if (UNLIKELY(IS_MMIO(a))) return ((uint64_t)mmio_read32(a) << 32) | mmio_read32(a + 4);
+     uint64_t v; memcpy(&v, HOST(a), 8); return GCN_BSWAP64(v);
+ }
++GCN_FAST uint32_t LD32(uint32_t a) {
++    if (LIKELY(GCN_RAM_VIEW(a))) { uint32_t v; memcpy(&v, GCN_RAM_PTR(a), 4); return GCN_BSWAP32(v); }
++    return LD32_slow(a);
++}
++GCN_FAST uint32_t LD16(uint32_t a) {
++    if (LIKELY(GCN_RAM_VIEW(a))) { uint16_t v; memcpy(&v, GCN_RAM_PTR(a), 2); return GCN_BSWAP16(v); }
++    return LD16_slow(a);
++}
++static inline uint32_t LDS16(uint32_t a) { return (uint32_t)(int32_t)(int16_t)LD16(a); }
++GCN_FAST uint32_t LD8(uint32_t a) {
++    if (LIKELY(GCN_RAM_VIEW(a))) return *GCN_RAM_PTR(a);
++    return LD8_slow(a);
++}
++static inline uint32_t LD32BR(uint32_t a) { return GCN_BSWAP32(LD32(a)); }
++static inline uint32_t LD16BR(uint32_t a) { return GCN_BSWAP16((uint16_t)LD16(a)); }
++GCN_FAST uint64_t LD64(uint32_t a) {
++    if (LIKELY(GCN_RAM_VIEW(a))) { uint64_t v; memcpy(&v, GCN_RAM_PTR(a), 8); return GCN_BSWAP64(v); }
++    return LD64_slow(a);
++}
+ /* The write-gather pipe. A game's CPU-skinning loops can store every vertex they produce
+    through it, and taking each of those stores through mmio_write32's register decode was a
+    measurable part of a frame.
+@@ -212,24 +247,40 @@ static inline int gp_store8(uint32_t a, uint32_t v) {
+     return 0;
+ }
+ 
+-static inline void ST32(uint32_t a, uint32_t v) {
++GCN_SLOW void ST32_slow(uint32_t a, uint32_t v) {
+     if (UNLIKELY(IS_MMIO(a))) { if (gp_store32(a, v)) return; mmio_write32(a, v); return; }
+     v = GCN_BSWAP32(v); memcpy(HOST_W(a), &v, 4);
+ }
+-static inline void ST16(uint32_t a, uint32_t v) {
++GCN_SLOW void ST16_slow(uint32_t a, uint32_t v) {
+     if (UNLIKELY(IS_MMIO(a))) { if (gp_store16(a, v)) return; mmio_write16(a, (uint16_t)v); return; }
+     uint16_t h = GCN_BSWAP16((uint16_t)v); memcpy(HOST_W(a), &h, 2);
+ }
+-static inline void ST8(uint32_t a, uint32_t v) {
++GCN_SLOW void ST8_slow(uint32_t a, uint32_t v) {
+     if (UNLIKELY(IS_MMIO(a))) { if (gp_store8(a, v)) return; mmio_write8(a, (uint8_t)v); return; }
+     *HOST_W(a) = (uint8_t)v;
+ }
+-static inline void ST32BR(uint32_t a, uint32_t v) { ST32(a, GCN_BSWAP32(v)); }
+-static inline void ST16BR(uint32_t a, uint32_t v) { ST16(a, GCN_BSWAP16((uint16_t)v)); }
+-static inline void ST64(uint32_t a, uint64_t v) {
++GCN_SLOW void ST64_slow(uint32_t a, uint64_t v) {
+     if (UNLIKELY(IS_MMIO(a))) { mmio_write32(a, (uint32_t)(v >> 32)); mmio_write32(a + 4, (uint32_t)v); return; }
+     v = GCN_BSWAP64(v); memcpy(HOST_W(a), &v, 8);
+ }
++GCN_FAST void ST32(uint32_t a, uint32_t v) {
++    if (LIKELY(GCN_RAM_VIEW(a))) { v = GCN_BSWAP32(v); memcpy(GCN_RAM_PTR(a), &v, 4); return; }
++    ST32_slow(a, v);
++}
++GCN_FAST void ST16(uint32_t a, uint32_t v) {
++    if (LIKELY(GCN_RAM_VIEW(a))) { uint16_t h = GCN_BSWAP16((uint16_t)v); memcpy(GCN_RAM_PTR(a), &h, 2); return; }
++    ST16_slow(a, v);
++}
++GCN_FAST void ST8(uint32_t a, uint32_t v) {
++    if (LIKELY(GCN_RAM_VIEW(a))) { *GCN_RAM_PTR(a) = (uint8_t)v; return; }
++    ST8_slow(a, v);
++}
++static inline void ST32BR(uint32_t a, uint32_t v) { ST32(a, GCN_BSWAP32(v)); }
++static inline void ST16BR(uint32_t a, uint32_t v) { ST16(a, GCN_BSWAP16((uint16_t)v)); }
++GCN_FAST void ST64(uint32_t a, uint64_t v) {
++    if (LIKELY(GCN_RAM_VIEW(a))) { v = GCN_BSWAP64(v); memcpy(GCN_RAM_PTR(a), &v, 8); return; }
++    ST64_slow(a, v);
++}
+ static inline double LDF32(uint32_t a) {
+     uint32_t v = LD32(a); float f; memcpy(&f, &v, 4); return (double)f;
+ }
 -- 
 2.56.1.windows.1
 

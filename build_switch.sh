@@ -39,4 +39,9 @@ else
 fi
 mkdir -p dist/switch/ssxot/rom
 cp build-switch/ssxot.nro dist/switch/ssxot/
+# The riding controls (the game's control script, edited) and the Switch button prompts:
+# copy dist/switch/ssxot/ to the SD card with them.
+ISO_PY="$ISO"; command -v cygpath >/dev/null && ISO_PY="$(cygpath -w "$ISO")"  # for a Windows python
+python tools/disc_files.py "$ISO_PY" dist/switch/ssxot/disc_files
+python tools/button_icons.py dist/switch/ssxot/textures || echo "no button prompts: pip install pillow"
 echo "built dist/switch/ssxot/ssxot.nro"

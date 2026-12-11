@@ -12,3 +12,6 @@ gcn-recomp/
 __pycache__/
 dist/
 *.log
+# The port's replacements for disc files, made from the disc by tools/disc_files.py
+disc_files/
+textures/

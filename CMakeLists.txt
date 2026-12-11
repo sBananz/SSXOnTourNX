@@ -19,6 +19,10 @@ gcn_add_game(
   SYMBOLS ${CMAKE_SOURCE_DIR}/analysis/symbols.txt
   TABLES ${CMAKE_SOURCE_DIR}/recomp
   FPS 30
+  # Nintendo's labels, not the GameCube's positions: the Switch's A is the pad's A. The
+  # four grabs are on the shoulders: ZL is the pad's Z, ZR presses L and R together (the
+  # game's fourth grab); the riding layout itself is in tools/disc_files.py.
+  PAD_MAP "east=A,south=B,north=X,west=Y,lb=L,rb=R,lt=Z,rt=L+R,back=X"
   # The audio banks carry native code the game loads at run time: tools/abk_modules.py
   # appends each distinct bank's code at canonical addresses (gcn-recomp docs/modules.md).
   DOL_FIXUP ${CMAKE_SOURCE_DIR}/tools/abk_modules.py)
