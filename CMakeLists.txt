@@ -22,3 +22,9 @@ gcn_add_game(
   # The audio banks carry native code the game loads at run time: tools/abk_modules.py
   # appends each distinct bank's code at canonical addresses (gcn-recomp docs/modules.md).
   DOL_FIXUP ${CMAKE_SOURCE_DIR}/tools/abk_modules.py)
+
+# Nintendo Switch: the same executable, packaged as a homebrew .nro (build_switch.sh).
+if(NINTENDO_SWITCH)
+  nx_generate_nacp(ssxot.nacp NAME "SSX On Tour" AUTHOR "SSXOT Recomp" VERSION "0.1.0")
+  nx_create_nro(ssxot NACP ssxot.nacp)
+endif()

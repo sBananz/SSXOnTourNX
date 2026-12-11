@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# SSXOT -- build SSX On Tour for the Nintendo Switch from your own GameCube disc image.
+#
+#   ./build_switch.sh                        # the image in the repo root
+#   ISO="/path/SSX On Tour.iso" ./build_switch.sh
+#
+# Runs the devkitPro toolchain in Docker (devkitpro/devkita64: libnx, SDL2, Mesa EGL/GLES,
+# Python, CMake, Ninja). Set DEVKITPRO to an install with the switch-sdl2 portlib to use it
+# instead. SWITCH_JOBS limits parallel compiles (the generated C is memory-hungry).
+#
+# Result: dist/switch/ssxot/ssxot.nro. Copy the ssxot folder to sdmc:/switch/ and put your
+# disc image in sdmc:/switch/ssxot/rom/. Start it from a game (hold R), not the album.
+# The build contains code translated from your copy of the game: keep it to yourself.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+ISO="${ISO:-$(ls "$ROOT"/*.iso 2>/dev/null | head -1)}"
+[ -f "$ISO" ] || { echo "No disc image: put your GXOE69 .iso in $ROOT or set ISO=."; exit 1; }
+[ -f gcn-recomp/CMakeLists.txt ] || tools/setup.sh
+JOBS="${SWITCH_JOBS:-$(nproc)}"
+# Paths as the container sees them: the repo at /src, the image's folder at /iso.
+ISO_DIR="$(cd "$(dirname "$ISO")" && pwd)"
+ISO_NAME="$(basename "$ISO")"
+
+INNER='set -e
+cmake -S /src -B /src/build-switch -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DCMAKE_BUILD_TYPE=Release \
+  "-DGAME_ISO=/iso/'"$ISO_NAME"'"
+ninja -C /src/build-switch -j '"$JOBS"' ssxot_nro'
+
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) export MSYS_NO_PATHCONV=1 ;; esac
+if [ -n "${DEVKITPRO:-}" ] && [ -f "$DEVKITPRO/portlibs/switch/lib/libSDL2.a" ]; then
+  echo "using devkitPro at $DEVKITPRO"
+  ln -sfn "$ROOT" /tmp/ssxot-src 2>/dev/null || true
+  sh -c "${INNER//\/src/$ROOT}" 
+else
+  docker info >/dev/null 2>&1 || { echo "Start Docker Desktop (or set DEVKITPRO) and try again."; exit 1; }
+  docker run --rm -v "$ROOT:/src" -v "$ISO_DIR:/iso:ro" devkitpro/devkita64 bash -c "$INNER"
+fi
+mkdir -p dist/switch/ssxot/rom
+cp build-switch/ssxot.nro dist/switch/ssxot/
+echo "built dist/switch/ssxot/ssxot.nro"

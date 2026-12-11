@@ -9,7 +9,8 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
       of .text), SDK functions named by pattern (`tools/find_sdk.py`, `recomp/names.txt`).
 - [x] Step 2: PC build. Boots, menus, races (Elise, Alpine Assault) play through; a long
       session ran clean after the module-binding fix.
-- [ ] Step 3: Switch build (libnx + SDL2 + Mesa GL via devkitPro), boot on hardware.
+- [~] Step 3: Switch build. `build_switch.sh` makes dist/switch/ssxot/ssxot.nro (devkitPro in
+      Docker, GL ES 3.2 on Mesa); not yet run on hardware.
 - [ ] Step 4: stock-clock performance, saves, 16:9, audio check, installer/release.
 
 ## Game-specific mechanisms

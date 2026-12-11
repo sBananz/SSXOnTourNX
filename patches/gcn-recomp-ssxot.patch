@@ -1,8 +1,8 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH] Runtime fixes for a game that pages through the MMU and loads
- code from data files
+Subject: [PATCH 1/2] Runtime fixes for a game that pages through the MMU and
+ loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
   rfi (the SDK's VM library does); make that context a resume point for the fault's
@@ -224,6 +224,356 @@ index 2e32d6e..57bd7f0 100644
  extern "C" void irq_poll(CPU* c) {
      if (g_quit) plat_thread_exit();
      debug_guest_check("interrupt poll");
+-- 
+2.56.1.windows.1
+
+
+From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 04:20:00 +0100
+Subject: [PATCH 2/2] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+ Mesa GL ES)
+
+- platform: a libnx implementation. Guest memory is a virtmem reservation committed
+  with svcMapMemory from the heap; threads spread over the three application cores,
+  which libnx would otherwise pin to one; positional reads under a lock (newlib has no
+  pread); stderr to log.txt beside the executable (plat_early_init).
+- main: an ES 3.2 context when built with GCN_GL_ES; no haptic subsystem on Switch.
+- compat: plain setjmp/longjmp (newlib has no _setjmp and no signal mask).
+- record: no popen on a console; --record refuses.
+- CMake: NINTENDO_SWITCH builds GL ES, SDL2 by pkg-config, no OpenGL library.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ CMakeLists.txt       |   4 +-
+ runtime/compat.h     |   5 +-
+ runtime/main.cpp     |  20 +++++-
+ runtime/platform.cpp | 158 +++++++++++++++++++++++++++++++++++++++++++
+ runtime/platform.h   |   3 +
+ runtime/record.cpp   |   5 ++
+ 6 files changed, 190 insertions(+), 5 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a0a82b6..1cff189 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -412,7 +412,7 @@ function(gcn_add_game)
+   # headsets, or Apple's OpenGL ES 3.0 on visionOS. One renderer source serves all three;
+   # see runtime/gx/gl.h. GL entry points are resolved at runtime via a vendored glad loader;
+   # macOS links the system framework directly and needs neither.
+-  if(ANDROID OR GCN_VISIONOS)
++  if(ANDROID OR GCN_VISIONOS OR NINTENDO_SWITCH)
+     set(_gcn_gl_es_default ON)
+   else()
+     set(_gcn_gl_es_default OFF)
+@@ -480,6 +480,8 @@ function(gcn_add_game)
+     # opengl32 for the GL entry points, dbghelp to symbolize crash backtraces, ws2_32 for
+     # telemetry's socket.
+     list(APPEND GCN_PLATFORM_LIBS opengl32 dbghelp ws2_32)
++  elseif(NINTENDO_SWITCH)
++    # SDL2's pkg-config brings EGL, glapi and libnx; GL is resolved through SDL.
+   else()
+     find_package(OpenGL REQUIRED)
+     list(APPEND GCN_PLATFORM_LIBS OpenGL::GL)
+diff --git a/runtime/compat.h b/runtime/compat.h
+index fca756e..96419cc 100644
+--- a/runtime/compat.h
++++ b/runtime/compat.h
+@@ -53,8 +53,9 @@ static inline uint32_t GCN_CLZ32(uint32_t v) { return v ? (uint32_t)__builtin_cl
+ /* Guest context switches: setjmp at an OSSaveContext call site, longjmp to resume it. POSIX
+    setjmp/longjmp save and restore the signal mask, a syscall per switch, so the mask-free
+    _setjmp/_longjmp are used there. Windows' pair never touches a signal mask, and its CRT
+-   has no _longjmp. Expand where <setjmp.h> is included. */
+-#if defined(_WIN32)
++   has no _longjmp; newlib's (a console's libc) has no signal mask to save. Expand where
++   <setjmp.h> is included. */
++#if defined(_WIN32) || defined(__SWITCH__)
+ #define GCN_SETJMP(b) setjmp(b)
+ #define GCN_LONGJMP(b, v) longjmp(b, v)
+ #else
+diff --git a/runtime/main.cpp b/runtime/main.cpp
+index b959871..d9d4f09 100644
+--- a/runtime/main.cpp
++++ b/runtime/main.cpp
+@@ -236,6 +236,7 @@ static bool pump_events() {
+ 
+ // ---------------------------------------------------------------------------
+ int main(int argc, char** argv) {
++    plat_early_init();
+     // The game resetting the console starts it again in a fresh process, as a power cycle
+     // would -- except in a replay, which would only replay itself from the start again.
+     static char** s_argv = argv;
+@@ -349,12 +350,23 @@ int main(int argc, char** argv) {
+     // Joysticks are read without the window's focus: in --vr the headset has it, and a
+     // wheel or pedals have no reason to stop when another window is clicked.
+     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC) != 0) fatal("SDL_Init: %s", SDL_GetError());
++#ifdef __SWITCH__
++    const Uint32 sdl_haptic = 0;  // rumble goes through the controller; no haptic subsystem
++#else
++    const Uint32 sdl_haptic = SDL_INIT_HAPTIC;
++#endif
++    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | sdl_haptic) != 0) fatal("SDL_Init: %s", SDL_GetError());
+     input_map_load(controls);
+-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+     const bool gl_debug = getenv("GCN_GL_DEBUG") != nullptr;
++#ifdef GCN_GL_ES
++    // A GL ES build of this frontend (a console whose SDL2 sits on EGL): an ES context.
++    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
++    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, gl_debug ? SDL_GL_CONTEXT_DEBUG_FLAG : 0);
++#else
++    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG |
+                                                   (gl_debug ? SDL_GL_CONTEXT_DEBUG_FLAG : 0));
++#endif
+     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+     SDL_Window* win = SDL_CreateWindow(GCN_APP_LABEL, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                        1280, 960, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI |
+@@ -364,7 +376,11 @@ int main(int argc, char** argv) {
+     // OpenXR runtime may want more of the context it shares (Meta's wants 4.0), and drivers
+     // hand back exactly the version asked for.
+     SDL_GLContext ctx = nullptr;
++#ifdef GCN_GL_ES
++    static const int kTry[][2] = {{3, 2}};
++#else
+     static const int kTry[][2] = {{4, 6}, {4, 5}, {4, 3}, {4, 1}, {4, 0}};
++#endif
+     for (const auto& v : kTry) {
+         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, v[0]);
+         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, v[1]);
+diff --git a/runtime/platform.cpp b/runtime/platform.cpp
+index 4bf0a31..b53e53b 100644
+--- a/runtime/platform.cpp
++++ b/runtime/platform.cpp
+@@ -1,5 +1,6 @@
+ // Host OS services: POSIX and Windows implementations of platform.h.
+ #include "platform.h"
++#include <atomic>
+ #include <cctype>
+ #include <chrono>
+ #include <ctime>
+@@ -22,6 +23,8 @@
+ #include <io.h>
+ #include <process.h>
+ 
++void plat_early_init() {}
++
+ void* plat_reserve(size_t size, void*) {
+     return VirtualAlloc(nullptr, size, MEM_RESERVE, PAGE_NOACCESS);
+ }
+@@ -187,6 +190,153 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+     return true;
+ }
+ 
++// ===========================================================================
++#elif defined(__SWITCH__)
++// ===========================================================================
++// Nintendo Switch (libnx). newlib gives pthreads and files but no mmap, signals or
++// execinfo. Address space is reserved in the stack region, where svcMapMemory may map,
++// and a commit maps heap memory there: the reservation's uncommitted parts stay unmapped,
++// so a stray access faults as it does with PROT_NONE on the desktop.
++#include <switch.h>
++#include <fcntl.h>
++#include <unistd.h>
++#include <pthread.h>
++
++void plat_early_init() {
++    // No console to write to: the log goes beside the executable (libnx starts a homebrew
++    // in its own directory), and a console log is the only crash report there is.
++    freopen("log.txt", "w", stderr);
++    setvbuf(stderr, nullptr, _IOLBF, 0);
++    // An applet (the album) gets a few hundred MB, too little for the generated code and
++    // the guest; a homebrew started over a game has the console's memory.
++    AppletType t = appletGetAppletType();
++    if (t != AppletType_Application && t != AppletType_SystemApplication)
++        fprintf(stderr, "warning: started as an applet; start it from a game (hold R) for full memory\n");
++}
++
++void* plat_reserve(size_t size, void*) {
++    virtmemLock();
++    void* p = virtmemFindStack(size, 0x4000);
++    VirtmemReservation* r = p ? virtmemAddReservation(p, size) : nullptr;
++    virtmemUnlock();
++    return r ? p : nullptr;
++}
++
++bool plat_commit(void* base, size_t size) {
++    size = (size + 0xFFF) & ~(size_t)0xFFF;
++    void* backing = aligned_alloc(0x1000, size);
++    if (!backing) return false;
++    memset(backing, 0, size);
++    // The heap pages become the mapping's; the heap block is never freed.
++    return R_SUCCEEDED(svcMapMemory(base, backing, size));
++}
++
++void plat_backtrace_print() {
++    // No unwinder in newlib: the return addresses of the first frames, for addr2line.
++    void* frames[16];
++    int n = 0;
++#define GCN_FRAME(i) if (n == i) { void* a = __builtin_return_address(i); if (!a) goto done; frames[n++] = a; }
++    GCN_FRAME(0) GCN_FRAME(1) GCN_FRAME(2) GCN_FRAME(3)
++#undef GCN_FRAME
++done:
++    for (int i = 0; i < n; i++) fprintf(stderr, "  %2d %p\n", i, frames[i]);
++    fflush(stderr);
++}
++
++void plat_watchdog(int seconds, int exit_code) {
++    std::thread([seconds, exit_code] {
++        std::this_thread::sleep_for(std::chrono::seconds(seconds));
++        _exit(exit_code);
++    }).detach();
++}
++
++void plat_exit_now(int code) { _exit(code); }
++void plat_relaunch(char**) {}  // no exec: a reset handler on Switch restarts in-process or exits
++
++void plat_install_crash_handlers(void (*)(), void (*)(const void*, int)) {}
++
++// libnx starts every thread on the process's default core and pins it there, so the guest,
++// the renderer and the audio would share one core of the three an application has. Each
++// new thread may run on any of them, its preferred core taken in turn.
++struct SwitchThreadStart { void* (*fn)(void*); void* arg; };
++
++void switch_spread_core() {
++    static std::atomic<int> next{1};
++    svcSetThreadCoreMask(CUR_THREAD_HANDLE, next.fetch_add(1) % 3, 0x7);
++}
++
++static void* switch_thread_trampoline(void* p) {
++    SwitchThreadStart ts = *(SwitchThreadStart*)p;
++    delete (SwitchThreadStart*)p;
++    switch_spread_core();
++    return ts.fn(ts.arg);
++}
++
++// Guest threads asked for 64 MB stacks on the desktop, where a stack is reserved address
++// space; here it is heap memory, committed. GCN_SWITCH_STACK_MB caps it (default 16).
++bool plat_thread_start(void* (*fn)(void*), void* arg, size_t stack_size) {
++    static const size_t cap = (size_t)(getenv("GCN_SWITCH_STACK_MB") ? atoi(getenv("GCN_SWITCH_STACK_MB")) : 16) << 20;
++    if (stack_size > cap) stack_size = cap;
++    pthread_attr_t attr;
++    pthread_attr_init(&attr);
++    pthread_attr_setstacksize(&attr, stack_size);
++    pthread_t th;
++    int rc = pthread_create(&th, &attr, switch_thread_trampoline, new SwitchThreadStart{fn, arg});
++    pthread_attr_destroy(&attr);
++    if (rc != 0) fprintf(stderr, "pthread_create: %s (a %zu MB stack)\n", strerror(rc), stack_size >> 20);
++    else pthread_detach(th);
++    return rc == 0;
++}
++
++void plat_thread_exit() {
++    pthread_exit(nullptr);
++    for (;;) {}  // not reached
++}
++
++long plat_utc_offset_seconds() {
++    // The console's time zone is not exposed through newlib; the clock libnx reads is the
++    // user's local network/system clock already.
++    return 0;
++}
++
++bool plat_readable(const char* path) {
++    if (!path || !*path) return false;
++    FILE* f = fopen(path, "rb");
++    if (!f) return false;
++    fclose(f);
++    return true;
++}
++
++bool plat_replace_file(const char* from, const char* to) {
++    remove(to);  // the SD card's FAT does not replace on rename
++    return rename(from, to) == 0;
++}
++
++// newlib's file descriptors share one offset, so positional reads take a lock.
++struct PlatFile { int fd; std::mutex m; };
++
++PlatFile* plat_open_read(const char* path) {
++    int fd = open(path, O_RDONLY);
++    if (fd < 0) return nullptr;
++    auto* f = new PlatFile;
++    f->fd = fd;
++    return f;
++}
++
++bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
++    if (!f) return false;
++    std::lock_guard<std::mutex> lk(f->m);
++    if (lseek(f->fd, (off_t)offset, SEEK_SET) < 0) return false;
++    uint8_t* out = (uint8_t*)dst;
++    uint32_t done = 0;
++    while (done < len) {
++        ssize_t r = read(f->fd, out + done, len - done);
++        if (r <= 0) return false;
++        done += (uint32_t)r;
++    }
++    return true;
++}
++
+ // ===========================================================================
+ #else  // POSIX
+ // ===========================================================================
+@@ -208,6 +358,8 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+ #include <execinfo.h>
+ #endif
+ 
++void plat_early_init() {}
++
+ void* plat_reserve(size_t size, void* at) {
+     int flags = MAP_PRIVATE | MAP_ANON | MAP_NORESERVE;
+ #ifdef MAP_FIXED_NOREPLACE
+@@ -350,6 +502,8 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+ static long current_tid() {
+ #if defined(_WIN32)
+     return (long)GetCurrentThreadId();
++#elif defined(__SWITCH__)
++    return (long)threadGetCurHandle();
+ #elif defined(__APPLE__)
+     uint64_t id = 0;
+     pthread_threadid_np(nullptr, &id);
+@@ -365,6 +519,10 @@ static void set_thread_name(const char* name) {
+     if (MultiByteToWideChar(CP_UTF8, 0, name, -1, w, 64)) SetThreadDescription(GetCurrentThread(), w);
+ #elif defined(__APPLE__)
+     pthread_setname_np(name);
++#elif defined(__SWITCH__)
++    (void)name;
++    void switch_spread_core();
++    switch_spread_core();  // a std::thread worker, which plat_thread_start did not start
+ #else
+     char n[16];  // Linux keeps 15 characters
+     snprintf(n, sizeof(n), "%s", name);
+diff --git a/runtime/platform.h b/runtime/platform.h
+index 05bcddb..1ab98a1 100644
+--- a/runtime/platform.h
++++ b/runtime/platform.h
+@@ -8,6 +8,9 @@
+ // ---- virtual memory ----
+ // Reserve `size` bytes of address space without committing it. Returns nullptr on failure.
+ // With `at`, there and nowhere else (POSIX only; elsewhere `at` is ignored).
++// First thing in main: a console without a terminal sends stderr to a log file.
++void plat_early_init();
++
+ void* plat_reserve(size_t size, void* at = nullptr);
+ // Make [base, base+size) readable and writable within an existing reservation.
+ bool plat_commit(void* base, size_t size);
+diff --git a/runtime/record.cpp b/runtime/record.cpp
+index cfe5815..2810a49 100644
+--- a/runtime/record.cpp
++++ b/runtime/record.cpp
+@@ -31,6 +31,11 @@
+ #ifdef _WIN32
+ #define popen _popen
+ #define pclose _pclose
++#elif defined(__SWITCH__)
++// No processes to pipe to on a console: start() refuses before either is reached.
++// newlib declares popen and pclose but has neither.
++#define popen(cmd, mode) ((void)(cmd), (void)(mode), (FILE*)nullptr)
++#define pclose(f) ((void)(f), -1)
+ #else
+ #include <csignal>
+ #endif
 -- 
 2.56.1.windows.1
 
