@@ -1,0 +1,12 @@
+# addr name  -- SDK functions identified by hand (supplements dtk symbols); see tools/find_sdk.py
+80321354 OSSaveContext
+803213D4 OSLoadContext
+803212EC OSClearContext
+803214B4 OSSetCurrentContext
+80321908 OSReport
+80321988 OSPanic
+80322C28 OSDisableInterrupts
+80322C3C OSEnableInterrupts
+80323EA4 OSResetSystem
+80325448 SelectThreadToRun
+8031B110 PPCHalt

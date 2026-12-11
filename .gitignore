@@ -1,0 +1,12 @@
+# The user's disc and anything extracted from it
+*.iso
+*.ciso
+game/
+rom/
+# Build output
+build/
+build-*/
+# Third-party tools and the gcn-recomp checkout (tracked as patches/gcn-recomp-ssxot.patch)
+third_party/
+gcn-recomp/
+__pycache__/

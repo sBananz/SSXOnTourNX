@@ -1,0 +1,24 @@
+cmake_minimum_required(VERSION 3.20)
+project(ssxot C CXX)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+
+# The recompiler, GameCube runtime, renderer and frontends live in gcn-recomp (MIT,
+# github.com/ethannicholas/gcn-recomp). This project supplies SSX On Tour's function layout
+# (analysis/symbols.txt, from decomp-toolkit) and its steering tables (recomp/).
+add_subdirectory(gcn-recomp)
+gcn_enable_languages()
+
+gcn_add_game(
+  NAME ssxot
+  TITLE "SSX On Tour"
+  LABEL "SSXOT Recomp"
+  DISC_ID GXOE69
+  DOL_SHA1 6b621e67f43e4c65d5598a2686bc0b3bd3cd7eea
+  SYMBOLS ${CMAKE_SOURCE_DIR}/analysis/symbols.txt
+  TABLES ${CMAKE_SOURCE_DIR}/recomp
+  FPS 30
+  # The audio banks carry native code the game loads at run time: tools/abk_modules.py
+  # appends each distinct bank's code at canonical addresses (gcn-recomp docs/modules.md).
+  DOL_FIXUP ${CMAKE_SOURCE_DIR}/tools/abk_modules.py)

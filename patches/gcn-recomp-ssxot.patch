@@ -1,0 +1,229 @@
+From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 11 Dec 2026 04:00:12 +0100
+Subject: [PATCH] Runtime fixes for a game that pages through the MMU and loads
+ code from data files
+
+- mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
+  rfi (the SDK's VM library does); make that context a resume point for the fault's
+  duration, as an interrupt does (fault_bind/fault_unbind in threads.cpp).
+- mmu: tlbie invalidates the whole 64-set congruence class, as the 750 does; code may
+  pass only the index bits, which left an evicted page mapped onto its frame's new owner.
+- modules: rank only candidates that match nine tenths, so a large module's partial
+  match no longer outscores a small module's complete one.
+- modules: validate an instance against its whole code, not its first 16 bytes, so a
+  module loaded over another that shares its prologue is rebound instead of misrun; reuse
+  freed instance slots and evict instances a new binding overlaps.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/mmu.cpp     | 13 +++++++++-
+ runtime/mmu.h       | 11 +++++++++
+ runtime/modules.cpp | 60 ++++++++++++++++++++++++++++++++++-----------
+ runtime/threads.cpp | 30 +++++++++++++++++++++++
+ 4 files changed, 99 insertions(+), 15 deletions(-)
+
+diff --git a/runtime/mmu.cpp b/runtime/mmu.cpp
+index b5f1019..83ff9f4 100644
+--- a/runtime/mmu.cpp
++++ b/runtime/mmu.cpp
+@@ -56,8 +56,15 @@ static void tlb_flush() {
+ void mmu_set_sdr1(uint32_t v) { g_sdr1 = v; tlb_flush(); }
+ extern "C" void hle_mtsr(CPU*, uint32_t sr, uint32_t v) { g_sr[sr & 15] = v; tlb_flush(); }
+ extern "C" uint32_t hle_mfsr(CPU*, uint32_t sr) { return g_sr[sr & 15]; }
++// The 750's TLB is 2-way set associative with 64 sets, indexed by EA bits 14-19 (the low
++// six bits of the page number), and tlbie invalidates both ways of the set its EA selects,
++// whatever the rest of the address. Code may rely on that and pass only the index bits
++// (rlwinm rX,rY,0,14,19 before tlbie), so dropping only the exact page left the page that
++// was evicted mapped onto the frame its successor now uses. Drop every slot in the class.
++static const uint32_t TLB_SETS = 64;
+ extern "C" void hle_tlbie(CPU*, uint32_t ea) {
+-    g_tlb[(ea >> 12) & (TLB_ENTRIES - 1)].store(0, std::memory_order_relaxed);
++    for (uint32_t i = (ea >> 12) & (TLB_SETS - 1); i < TLB_ENTRIES; i += TLB_SETS)
++        g_tlb[i].store(0, std::memory_order_relaxed);
+ }
+ 
+ // The hashed page table lookup, as the 750 does it: primary hash, then secondary.
+@@ -205,12 +212,16 @@ static void deliver_dsi(uint32_t ea, uint32_t dsisr) {
+     CPU* c = cpu_current();
+     if (!c) fatal("MMU: no page for %08X (DSISR %08X) on a runtime thread, which cannot take the game's fault", ea, dsisr);
+     LOG(LOG_OS, "DSI at %08X dsisr=%08X lr=%08X", ea, dsisr, c->lr);
++    // The handler may end by loading the interrupted context instead of rfi (mmu.h).
++    jmp_buf* jb = fault_bind(c, c->lr);
++    if (jb && GCN_SETJMP(*jb) != 0) return;  // resumed by OSLoadContext: retry the access
+     c->spr[SPR_DAR] = ea;
+     c->spr[SPR_DSISR] = dsisr;
+     c->spr[SPR_SRR0] = c->lr;
+     c->spr[SPR_SRR1] = c->msr;
+     c->msr &= ~MSR_EXC_CLEAR;
+     vector_run(c, 0x80000300);
++    if (jb) fault_unbind();
+ }
+ 
+ extern "C" uint32_t vm_translate(uint32_t ea, int write) {
+diff --git a/runtime/mmu.h b/runtime/mmu.h
+index 022ce91..7b8fc48 100644
+--- a/runtime/mmu.h
++++ b/runtime/mmu.h
+@@ -11,3 +11,14 @@ void mmu_set_sdr1(uint32_t v);
+ // game's own handler under the watcher) and the PTE's R bit is left alone. False if the
+ // page is not mapped. An address in RAM is read as mem_r32 would.
+ bool vm_peek32(uint32_t ea, uint32_t* out);
++
++// A fault whose handler ends not with rfi but by loading the interrupted context
++// (OSLoadContext), which it saved itself with the SRR0 it was given -- the SDK's VM
++// library pages in that way. threads.cpp makes the interrupted context a resume point for
++// the fault's duration, as an interrupt does: fault_bind returns the jmp_buf deliver_dsi
++// sets (null when there is no current context), and fault_unbind puts back what was bound
++// before when the handler returns through rfi instead.
++struct CPU;
++#include <csetjmp>
++jmp_buf* fault_bind(CPU* c, uint32_t srr0);
++void fault_unbind();
+diff --git a/runtime/modules.cpp b/runtime/modules.cpp
+index d6af10c..3f7b824 100644
+--- a/runtime/modules.cpp
++++ b/runtime/modules.cpp
+@@ -21,6 +21,7 @@
+ #include "modules.h"
+ 
+ #include <atomic>
++#include <cstdio>
+ #include <cstring>
+ #include <unordered_map>
+ #include <vector>
+@@ -47,15 +48,22 @@ uint64_t key_of(const uint8_t* p) {
+ }
+ 
+ bool guest_equals(uint32_t addr, const uint8_t* bytes, uint32_t n) {
++    // Guest RAM holds the console's bytes in order, so a span inside it compares directly.
++    if ((addr & 0x3FFFFFFFu) < RAM_SIZE && (addr & 0x3FFFFFFFu) + n <= RAM_SIZE)
++        return memcmp(HOST(addr), bytes, n) == 0;
+     for (uint32_t i = 0; i < n; i++)
+         if (mem_r8(addr + i) != bytes[i]) return false;
+     return true;
+ }
+ 
+-// The instance still holds the module it was bound to.
++// The instance still holds the module it was bound to: all of its code, entry to end. A
++// game's modules may all open with the same prologue, so a check of the first words passed
++// when the game unloaded one and loaded another at the same address, and the old module's
++// compiled code ran in place of the new one's, writing its fields at the wrong offsets. A
++// whole-code compare is one memcmp of a few kilobytes per call into a module.
+ bool instance_valid(const Instance& in) {
+     const RecompModule& m = g_recomp_modules[in.module];
+-    return in.base && guest_equals(in.base + m.entry, m.bytes + m.entry, 16);
++    return in.base && guest_equals(in.base + m.entry, m.bytes + m.entry, m.code_end - m.entry);
+ }
+ 
+ }  // namespace
+@@ -101,29 +109,53 @@ bool modules_bind(uint32_t addr) {
+     for (int i = 0; i < 16; i++) words[i] = mem_r8(addr + i);
+     auto it = g_sigs.find(key_of(words));
+     if (it == g_sigs.end()) return false;
++    // The code after the entry is relocated nowhere, so a real instance matches nearly all
++    // of it; a module that merely shares the called function does not. Only a candidate
++    // that matches nine tenths qualifies, and the one matching the most bytes wins: ranked
++    // by bytes alone, a large module that matched a fraction of itself against whatever
++    // followed a small one in memory outscored the small one's complete match.
+     const Candidate* best = nullptr;
+-    uint32_t best_score = 0;
++    const Candidate* nearest = nullptr;  // the best that did not qualify, for the log
++    uint32_t best_score = 0, nearest_score = 0;
+     for (const Candidate& cand : it->second) {
+         const RecompModule& m = g_recomp_modules[cand.module];
+         uint32_t base = addr - cand.off;
+         if ((base & 0x3FFFFFFFu) + m.size > RAM_SIZE) continue;
+         if (!guest_equals(addr, m.bytes + cand.off, 16)) continue;
+         uint32_t score = match_score(m, base);
+-        if (score > best_score) { best_score = score; best = &cand; }
++        if (score * 10 >= (m.code_end - m.entry) * 9) {
++            if (score > best_score) { best_score = score; best = &cand; }
++        } else if (score > nearest_score) {
++            nearest_score = score;
++            nearest = &cand;
++        }
+     }
+-    if (!best) return false;
+-    const RecompModule& m = g_recomp_modules[best->module];
+-    uint32_t base = addr - best->off;
+-    // The code after the entry is relocated nowhere, so a real instance matches nearly all
+-    // of it; a module that merely shares the called function does not.
+-    if (best_score * 10 < (m.code_end - m.entry) * 9) {
+-        LOG(LOG_OS, "module at %08X: best candidate %s matches only %u of %u bytes", addr, m.name, best_score, m.code_end - m.entry);
++    if (!best) {
++        if (nearest) {
++            const RecompModule& m = g_recomp_modules[nearest->module];
++            LOG(LOG_OS, "module at %08X: best candidate %s matches only %u of %u bytes", addr, m.name, nearest_score, m.code_end - m.entry);
++        }
+         return false;
+     }
++    const RecompModule& m = g_recomp_modules[best->module];
++    uint32_t base = addr - best->off;
++    // An instance the new one overlaps is gone (the game loaded over it), and its slot, like
++    // any slot an invalidated instance left, is reused: a game that swaps modules for the
++    // whole session binds far more of them than are ever loaded at once.
+     int n = g_instance_count.load();
+-    if (n >= MAX_INSTANCES) fatal("modules: more than %d loaded at once", MAX_INSTANCES);
+-    g_instances[n] = {base, m.code_end, best->module};
+-    g_instance_count.store(n + 1, std::memory_order_release);
++    int slot = -1;
++    for (int i = 0; i < n; i++) {
++        Instance& in = g_instances[i];
++        if (in.base && in.base < base + m.code_end && base < in.base + in.size) in.base = 0;
++        if (!in.base && slot < 0) slot = i;
++    }
++    if (slot >= 0) {
++        g_instances[slot] = {base, m.code_end, best->module};
++    } else {
++        if (n >= MAX_INSTANCES) fatal("modules: more than %d loaded at once", MAX_INSTANCES);
++        g_instances[n] = {base, m.code_end, best->module};
++        g_instance_count.store(n + 1, std::memory_order_release);
++    }
+     LOG(LOG_OS, "module %s bound at %08X (called at +%X, %u of %u bytes match)", m.name, base, best->off, best_score, m.code_end - m.entry);
+     return true;
+ }
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index 2e32d6e..57bd7f0 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -314,6 +314,36 @@ static void irq_deliver(CPU* c, uint32_t exc) {
+     fatal("exception handler %08X for exception %u returned", handler, exc);
+ }
+ 
++// A fault's resume point (mmu.h). The snapshot is the CPU as the fault found it, so a
++// handler that finishes with OSLoadContext(current context) comes back to the faulting
++// access, which deliver_dsi then retries. The stamp is what the handler's own save writes:
++// SRR0, which deliver_dsi set to the link register, and the unchanged r1. One level:
++// a handler that faults is not supported.
++static thread_local struct { uint32_t ctx; bool had; Binding prev; } t_fault;
++
++jmp_buf* fault_bind(CPU* c, uint32_t srr0) {
++    uint32_t ctx = mem_r32(0x800000D4);  // OSCurrentContext
++    if (!ctx || (ctx & 0x3FFFFFFF) >= RAM_SIZE) return nullptr;
++    auto it = g_bindings.find(ctx);
++    t_fault.ctx = ctx;
++    t_fault.had = it != g_bindings.end();
++    if (t_fault.had) t_fault.prev = it->second;
++    Binding* b = &g_bindings[ctx];
++    b->h = t_self;
++    b->kind = BIND_EXC;
++    b->snapshot = *c;
++    b->srr0 = srr0;
++    b->sp = c->r[1];
++    return &b->jb;
++}
++
++void fault_unbind() {
++    if (!t_fault.ctx) return;
++    if (t_fault.had) g_bindings[t_fault.ctx] = t_fault.prev;
++    else g_bindings.erase(t_fault.ctx);
++    t_fault.ctx = 0;
++}
++
+ extern "C" void irq_poll(CPU* c) {
+     if (g_quit) plat_thread_exit();
+     debug_guest_check("interrupt poll");
+-- 
+2.56.1.windows.1
+
