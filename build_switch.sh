@@ -18,6 +18,7 @@ ISO="${ISO:-$(ls "$ROOT"/*.iso 2>/dev/null | head -1)}"
 [ -f "$ISO" ] || { echo "No disc image: put your GXOE69 .iso in $ROOT or set ISO=."; exit 1; }
 [ -f gcn-recomp/CMakeLists.txt ] || tools/setup.sh
 JOBS="${SWITCH_JOBS:-$(nproc)}"
+# SWITCH_CMAKE_ARGS: more -D options for the configure (they stay in the cache after).
 # Paths as the container sees them: the repo at /src, the image's folder at /iso.
 ISO_DIR="$(cd "$(dirname "$ISO")" && pwd)"
 ISO_NAME="$(basename "$ISO")"
@@ -25,7 +26,7 @@ ISO_NAME="$(basename "$ISO")"
 INNER='set -e
 cmake -S /src -B /src/build-switch -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DCMAKE_BUILD_TYPE=Release \
-  "-DGAME_ISO=/iso/'"$ISO_NAME"'"
+  "-DGAME_ISO=/iso/'"$ISO_NAME"'" '"${SWITCH_CMAKE_ARGS:-}"'
 ninja -C /src/build-switch -j '"$JOBS"' ssxot_nro'
 
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) export MSYS_NO_PATHCONV=1 ;; esac
