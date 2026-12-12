@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/20] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/21] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/20] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/21] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/20] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/21] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/20] Switch: fix the first hardware boot
+Subject: [PATCH 04/21] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/20] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/21] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/20] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/21] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/20] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/21] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/20] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/21] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/20] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/21] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/20] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/21] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/20] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/21] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/20] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/21] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/20] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/21] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/20] CR fields and XER[SO] in locals
+Subject: [PATCH 14/21] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/20] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/21] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/20] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/21] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/20] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/21] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4288,7 +4288,7 @@ index 7645d76..d91dda4 100644
 From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 17:56:35 +0100
-Subject: [PATCH 18/20] Force-inline the remaining load/store helpers (LDS16,
+Subject: [PATCH 18/21] Force-inline the remaining load/store helpers (LDS16,
  LDF32, STF32, byte-reversed)
 
 GCC had left out-of-line copies of these in a few dozen of the generated files.
@@ -4347,7 +4347,7 @@ index 22d1973..9497b18 100644
 From 958e7dc00468731ea05a9e6fc5845d42c52ef5b8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 20:58:11 +0100
-Subject: [PATCH 19/20] Unmasked RAM access through x28; module check compared
+Subject: [PATCH 19/21] Unmasked RAM access through x28; module check compared
  whole only after RAM changes
 
 - GCN_MEM_REG: x28 holds g_mem less 0x80000000, so a guest address in 0x80000000-
@@ -4532,7 +4532,7 @@ index d91dda4..c108d2a 100644
 From 9ace04c25061a4fd2f1204038b2791da970b233e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 21:17:10 +0100
-Subject: [PATCH 20/20] GCN_RECOMP_C_LAUNCHER: run the generated code's
+Subject: [PATCH 20/21] GCN_RECOMP_C_LAUNCHER: run the generated code's
  compiler through a launcher
 
 For compiling the generated code with another compiler than the runtime's.
@@ -4561,6 +4561,344 @@ index bd31779..c429a3b 100644
        if(NINTENDO_SWITCH)
          set_target_properties(game_recomp PROPERTIES POSITION_INDEPENDENT_CODE OFF)
          target_compile_options(game_recomp PRIVATE -fPIE)
+-- 
+2.56.1.windows.1
+
+
+From 405dbc8e30f81ce0f63660f5a10491f715602ce8 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sat, 12 Dec 2026 22:55:22 +0100
+Subject: [PATCH 21/21] Locals: volatile-only reload after ABI-keeping calls,
+ write back only changed registers
+
+After a guest call, r1, r14-r31, f14-f31 and cr2-cr4 are kept: the ABI has the callee
+give them back. Frameless functions writing one of them (register restore helpers,
+hand-written routines) are found from their code and keep the full reload. Before a call
+or return, a dataflow pass writes back only registers changed since the last sync.
+GCN_RECOMP_ABI_CHECK=1 reports any register a callee changed or a skipped write-back
+that disagrees. GCN_CLOCKLOG also shows idle time by the interrupt that ended it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ recomp/recomp.py    | 147 +++++++++++++++++++++++++++++++++++++++++++-
+ runtime/cpu.cpp     |  25 +++++++-
+ runtime/threads.cpp |  10 ++-
+ 3 files changed, 177 insertions(+), 5 deletions(-)
+
+diff --git a/recomp/recomp.py b/recomp/recomp.py
+index af97948..9413575 100644
+--- a/recomp/recomp.py
++++ b/recomp/recomp.py
+@@ -204,11 +204,78 @@ LOCALS = os.environ.get('GCN_RECOMP_LOCALS', '1') != '0'
+ # and, at each write-back, reports a register the struct changed behind its back
+ # (gcn_locals_changed): something reached the registers without being given c.
+ LOCALS_CHECK = os.environ.get('GCN_RECOMP_LOCALS') == 'check'
++# GCN_RECOMP_ABI_CHECK=1: after each call that reloads only the volatile registers, report
++# (gcn_locals_changed, the call's address) a callee-saved one the callee left changed.
++ABI_CHECK = os.environ.get('GCN_RECOMP_ABI_CHECK') == '1'
++# GCN_RECOMP_DIRTY=0: write back every written register at each call and return, instead of
++# only those that may have changed since the locals and the struct last agreed.
++DIRTY = os.environ.get('GCN_RECOMP_DIRTY', '1') != '0'
++_DF = chr(1) + 'F' + chr(1)   # where localize puts a call's or a return's write-back
++_label = re.compile(r'^(L_[0-9A-F]{8}):')
++_goto = re.compile(r'goto (L_[0-9A-F]{8});')
++
++
++def _dirty_flush(out, gens, toks):
++    """The write-back for each _DF in out: the registers (of toks) that may differ from the
++    struct there. A forward may-analysis over the lines: each falls through to the next and
++    jumps to its gotos' labels; a line with a call starts clean after its write-back (the
++    struct and the locals agree on every path out of it, the reload making it so), any other
++    adds what it writes."""
++    n = len(out)
++    at = {}
++    for i, ln in enumerate(out):
++        m = _label.match(ln)
++        if m:
++            at[m.group(1)] = i
++    succ = [[] for _ in range(n)]
++    for i, ln in enumerate(out):
++        if i + 1 < n:
++            succ[i].append(i + 1)
++        for t in _goto.findall(ln):
++            if t in at:
++                succ[i].append(at[t])
++    din = [None] * n
++    din[0] = frozenset()
++    work = [0]
++    while work:
++        i = work.pop()
++        g = gens[i]
++        o = frozenset() if g is None else din[i] | g
++        for j in succ[i]:
++            if din[j] is None or not o <= din[j]:
++                din[j] = o if din[j] is None else din[j] | o
++                work.append(j)
++    res = []
++    for i, ln in enumerate(out):
++        if _DF in ln:
++            d = din[i] or frozenset()
++            if gens[i] is not None:
++                d = d | gens[i]   # a return: what the line itself wrote before it
++            wb = ' '.join(st for tk, st in toks if tk in d or tk == '*')
++            if ABI_CHECK:   # the skipped ones must already agree with the struct
++                m = re.search(r'/\* ([0-9A-F]{8}) ', ln)
++                site = m.group(1) if m else '0'
++                for tk, st in toks:
++                    if tk not in d and tk != '*' and tk[0] == 'r':
++                        k = tk[1:]
++                        wb = f'if (r{k} != c->r[{k}]) gcn_locals_changed(0x{site}u, {k}, r{k}, c->r[{k}]); ' + wb
++                    elif tk not in d and tk[0] == 'f':
++                        k = tk[1:]
++                        wb = f'if (f{k}.u != c->f[{k}].u) gcn_locals_changed(0x{site}u, {100 + int(k)}, 0, 0); ' + wb
++                    elif tk not in d and tk.startswith('cr'):
++                        k = tk[2:]
++                        wb = f'if (cr{k} != c->cr[{k}]) gcn_locals_changed(0x{site}u, {200 + int(k)}, cr{k}, c->cr[{k}]); ' + wb
++            ln = ln.replace(_DF, wb)
++        res.append(ln)
++    return res
+ # GCN_RECOMP_LOCALS_RANGE=<lo>-<hi> (hex): only functions in [lo, hi), for bisecting.
+ _lr = os.environ.get('GCN_RECOMP_LOCALS_RANGE')
+ LOCALS_RANGE = tuple(int(x, 16) for x in _lr.split('-')) if _lr else None
+ # Helpers given c that read or write none of the GPRs (only the FPSCR, the GQRs, FPRs).
+ NO_SYNC = {'FPSCR_READ', 'FCTIW', 'psq_load', 'psq_store', 'hle_set_fpscr', 'ENTER'}
++# Callees that set callee-saved registers on purpose (the EABI register restore helpers,
++# filled in from the symbols by main): after a call to one, every register is reloaded.
++ABI_BREAKERS = set()
+ _call_c = re.compile(r'\b([A-Za-z_]\w*)\s*\(\s*c\s*[,)]')
+ _reg = re.compile(r'c->r\[(\d+)\]')
+ _assign = re.compile(r'\br(\d+)\s*=(?!=)')
+@@ -319,6 +386,7 @@ def localize(lines, addr=0):
+     crused, crwritten = set(), set()
+     ctr_used = ctr_written = False
+     out, used, written = [], set(), set()
++    dirty, gens = DIRTY and not LOCALS_CHECK, []
+     fused, fwritten, pused, pwritten = set(), set(), set(), set()
+     for ln in lines:
+         calls = [m.group(1) for m in _call_c.finditer(ln) if m.group(1) not in NO_SYNC]
+@@ -334,7 +402,20 @@ def localize(lines, addr=0):
+             if crloc:
+                 code = _crb.sub(lambda m: (crused.add(int(m.group(1)) >> 2) or
+                                            f'((cr{int(m.group(1)) >> 2} >> {3 - (int(m.group(1)) & 3)}) & 1)'), code)
+-            out.append(f'{head} GCN_FLUSH(); {code} GCN_RELOAD();')
++            # The PowerPC ABI has the callee give back r1, r14-r31, f14-f31 and cr2-cr4 as it
++            # found them, so after an ordinary guest call only the volatile ones are reloaded.
++            # Not after a runtime helper, a context jump, a known ABI breaker or a line that
++            # touches the struct itself; the paired-single halves are always reloaded.
++            abi = (not LOCALS_CHECK and 'GCN_SETJMP' not in code
++                   and not re.search(r'c->(r|f|ps1|cr)\[', code)
++                   and all(n == 'call_indirect' or (n.startswith('fn_') and n not in ABI_BREAKERS)
++                           for n in calls))
++            chk = ''
++            if abi and ABI_CHECK:
++                m = re.search(r'/\* ([0-9A-F]{8}) ', head)
++                chk = f' GCN_ABICHK(0x{m.group(1) if m else "0"}u);'
++            out.append(f'{head} {_DF if dirty else "GCN_FLUSH();"} {code}{chk} {"GCN_RELOAD_V()" if abi else "GCN_RELOAD()"};')
++            gens.append(None)
+             continue
+         new = _reg.sub(lambda m: 'r' + m.group(1), ln)
+         if crloc:
+@@ -359,8 +440,19 @@ def localize(lines, addr=0):
+                 fwritten.add(int(a or b))
+             pwritten.update(int(m) for m in _passign.findall(new))
+         new = new.replace('IRQ_CHECK();', 'IRQ_CHECK_L();').replace('IDLE_CHECK();', 'IDLE_CHECK_L();')
+-        new = new.replace('RET();', '{ GCN_FLUSH(); RET(); }')
++        new = new.replace('RET();', '{ ' + (_DF if dirty else 'GCN_FLUSH();') + ' RET(); }')
+         out.append(new)
++        if dirty:
++            g = {f'r{m}' for m in _assign.findall(new)}
++            g |= {f'f{a or b}' for a, b in _fassign.findall(new)} | {f'p{m}' for m in _passign.findall(new)}
++            g |= {f'cr{m}' for m in _crassign.findall(new)}
++            if 'SET_CR(' in new:
++                g |= {f'cr{k}' for k in range(8)}
++            if 'SET_CR0(' in new:
++                g.add('cr0')
++            if re.search(r'\bctr\s*(=(?!=)|--|\+\+|[-+]=)', new) or re.search(r'(--|\+\+)ctr\b', new):
++                g.add('ctr')
++            gens.append(frozenset(g))
+     # Registers the fenced lines read or write through the struct are reloaded and written
+     # back like the rest, so the locals stay the one copy outside those lines.
+     used = sorted(used)
+@@ -368,6 +460,10 @@ def localize(lines, addr=0):
+     decl = '\tuint32_t ' + ', '.join(f'r{n} = c->r[{n}]' for n in used) + ';' if used else ''
+     flush = ' '.join(f'c->r[{n}] = r{n};' for n in written)
+     reload = ' '.join(f'r{n} = c->r[{n}];' for n in used)
++    _vol = lambda n: n == 0 or 3 <= n <= 12
++    abichk = ' '.join(f'if (r{n} != c->r[{n}]) gcn_locals_changed(s, {n}, r{n}, c->r[{n}]);'
++                      for n in used if n == 1 or n >= 14)
++    reload_v = ' '.join(f'r{n} = c->r[{n}];' for n in used if _vol(n))
+     fused, pused = sorted(fused), sorted(pused)
+     fwritten = sorted(n for n in fwritten if n in fused)
+     pwritten = sorted(n for n in pwritten if n in pused)
+@@ -377,11 +473,15 @@ def localize(lines, addr=0):
+         decl += ('' if decl else '\t') + ' double ' + ', '.join(f'p{n} = c->ps1[{n}]' for n in pused) + ';'
+     flush += ''.join(f' c->f[{n}] = f{n};' for n in fwritten) + ''.join(f' c->ps1[{n}] = p{n};' for n in pwritten)
+     reload += ''.join(f' f{n} = c->f[{n}];' for n in fused) + ''.join(f' p{n} = c->ps1[{n}];' for n in pused)
++    reload_v += ''.join(f' f{n} = c->f[{n}];' for n in fused if n < 14) + ''.join(f' p{n} = c->ps1[{n}];' for n in pused)
++    abichk += ''.join(f' if (f{n}.u != c->f[{n}].u) gcn_locals_changed(s, {100 + n}, (uint32_t)f{n}.u, (uint32_t)c->f[{n}].u);'
++                      for n in fused if n >= 14)
+     if ctr_used:
+         decl += ('' if decl else '\t') + ' uint32_t ctr = c->ctr;'
+         if ctr_written:
+             flush += ' c->ctr = ctr;'
+         reload += ' ctr = c->ctr;'
++        reload_v += ' ctr = c->ctr;'
+     xso_used = crloc and any('xso' in ln for ln in out) or bool(crused)
+     if crloc and (crused or xso_used):
+         # GET_CR and friends name every field: declare all eight (unused ones fold away).
+@@ -389,6 +489,9 @@ def localize(lines, addr=0):
+         crwritten = sorted(crwritten)
+         flush += ''.join(f' c->cr[{n}] = cr{n};' for n in crwritten) + ' c->xer_so = xso;'
+         reload += ''.join(f' cr{n} = c->cr[{n}];' for n in sorted(crused)) + ' xso = c->xer_so;'
++        reload_v += ''.join(f' cr{n} = c->cr[{n}];' for n in sorted(crused) if not 2 <= n <= 4) + ' xso = c->xer_so;'
++        abichk += ''.join(f' if (cr{n} != c->cr[{n}]) gcn_locals_changed(s, {200 + n}, cr{n}, c->cr[{n}]);'
++                          for n in sorted(crused) if 2 <= n <= 4)
+     else:
+         crloc = False
+     if LOCALS_CHECK and used:
+@@ -412,9 +515,20 @@ def localize(lines, addr=0):
+     # Accesses through the stack pointer or the small-data bases are always to main RAM
+     # through the BATs, never a fault: they skip the macro (a parenthesised name is not a
+     # macro call) and so its rare path.
++    if dirty:
++        toks = ([(f'r{n}', f'c->r[{n}] = r{n};') for n in written]
++                + [(f'f{n}', f'c->f[{n}] = f{n};') for n in fwritten]
++                + [(f'p{n}', f'c->ps1[{n}] = p{n};') for n in pwritten]
++                + ([('ctr', 'c->ctr = ctr;')] if ctr_used and ctr_written else [])
++                + ([(f'cr{n}', f'c->cr[{n}] = cr{n};') for n in crwritten] if crloc else []))
++        if crloc:   # XER[SO] always, as before
++            toks.append(('*', 'c->xer_so = xso;'))
++        out = _dirty_flush(out, gens, toks)
+     out = [_ram_only(ln) for ln in out]
+     macros = (f'#define GCN_FLUSH() do {{ {flush} }} while (0)',
+-              f'#define GCN_RELOAD() do {{ {reload} }} while (0)',
++              f'#define GCN_RELOAD() do {{ {reload} }} while (0)' + chr(10)
++              + f'#define GCN_RELOAD_V() do {{ {reload_v} }} while (0)' + chr(10)
++              + f'#define GCN_ABICHK(s) do {{ {abichk} }} while (0)',
+               f'#undef GCN_FLUSH_E' + chr(10) + f'#define GCN_FLUSH_E() {flush_e}'
+               + (chr(10) + chr(10).join(f'#pragma push_macro("{n}")' + chr(10) + f'#undef {n}' for n in CR_MACRO_NAMES)
+                  + chr(10) + chr(10).join(CR_MACROS) if crloc else ''),
+@@ -729,6 +843,31 @@ def main():
+                 out.append(f'\tunimpl(c, 0x{f.end:08X}u, 0); /* fell off end */')
+             stats['fallthrough'] += 1
+ 
++    # The callees that break the ABI's promise (localize, GCN_RELOAD_V): a function with no
++    # stack frame of its own that writes a callee-saved register -- the compiler's register
++    # restore helpers, hand-written routines using f14-f31 as scratch for their caller.
++    # Compiled code that uses one saves it in its frame and gives it back. Every address in
++    # such a function counts, since a call may enter at a label inside it.
++    _nv_write = re.compile(r'c->r\[(1[4-9]|2\d|3[01])\]\s*=(?!=)|c->f\[(1[4-9]|2\d|3[01])\]\.[du]\s*=(?!=)'
++                           r'|psq_load\(c, [^,]+, (1[4-9]|2\d|3[01]),|c->cr\[[234]\]\s*=(?!=)'
++                           r'|SET_CRB\(([89]|1[01]),|SET_CR\(|SET_CRF\(')
++    for f in funcs:
++        words = [dol.read32(pc) for pc in range(f.addr, f.end, 4)]
++        if any((w & 0xFFFF0000) == 0x94210000 or (w & 0xFFFF07FE) == 0x7C21016E for w in words):
++            continue
++        for pc, w in zip(range(f.addr, f.end, 4), words):
++            if ppc.decode_branch(pc, w) is not None:
++                continue
++            try:
++                text = ppc.translate(pc, w)
++            except Exception:
++                continue
++            if _nv_write.search(text):
++                ABI_BREAKERS.update(cname(a) for a in range(f.addr, f.end, 4))
++                break
++    if os.environ.get('GCN_RECOMP_ABI_LIST'):
++        print('ABI breakers:', ' '.join(sorted({n for n in ABI_BREAKERS if int(n[3:], 16) in by_addr})), file=sys.stderr)
++
+     # Emit files
+     header = ['#pragma once', '#include "recomp.h"', '']
+     table = ['#include "recomp_funcs.h"', '', 'const RecompFunc g_recomp_funcs[] = {']
+@@ -779,6 +918,8 @@ def main():
+                 out.append('}')
+                 out.append('#undef GCN_FLUSH')
+                 out.append('#undef GCN_RELOAD')
++                out.append('#undef GCN_RELOAD_V')
++                out.append('#undef GCN_ABICHK')
+                 out.append('#undef GCN_FLUSH_E')
+                 out.append('#define GCN_FLUSH_E() ((void)0)')
+                 if crloc:
+diff --git a/runtime/cpu.cpp b/runtime/cpu.cpp
+index d3a1470..89389c2 100644
+--- a/runtime/cpu.cpp
++++ b/runtime/cpu.cpp
+@@ -465,15 +465,28 @@ void irq_request() { g_vlimit = 0; }
+ // nothing but clock. On the host clock, give the CPU up for a moment instead of spinning.
+ static uint64_t g_vskipped;
+ static uint64_t g_jumps, g_jump_edges;   // the clock's catch-up jumps; see clock_pace
++// What woke the guest from each idle wait (GCN_CLOCKLOG): the virtual time it skipped,
++// summed by the interrupt delivered at the end of it (the PI cause bits, or the
++// decrementer). Where a game's frame goes when its own work is a fraction of a field.
++extern "C" { uint32_t g_idle_woke; }  // set by irq_poll's delivery (threads.cpp); bit 31 the decrementer
++static uint64_t g_idle_ticks[33];     // per bit of that; [32] nothing delivered
+ extern "C" void idle_hint(CPU* c) {
++    uint64_t skipped = 0;
+     if (g_virtual_clock) {
+         uint64_t limit = g_vlimit, cur = g_vcount;
+-        if (limit != UINT64_MAX && cur < limit) { g_vskipped += limit - cur; g_vcount = limit; }
++        if (limit != UINT64_MAX && cur < limit) { g_vskipped += limit - cur; g_vcount = limit; skipped = limit - cur; }
+         else g_vcount = cur + 1;
+     } else {
+         std::this_thread::sleep_for(std::chrono::microseconds(100));
+     }
++    g_idle_woke = 0;
+     irq_poll(c);
++    if (skipped) {
++        const uint64_t t = skipped * g_ticks_per_edge;
++        if (!g_idle_woke) g_idle_ticks[32] += t;
++        for (int b = 0; b < 32; b++)
++            if (g_idle_woke & (1u << b)) g_idle_ticks[b] += t;
++    }
+ }
+ 
+ extern std::atomic<uint64_t> g_dec_deadline;
+@@ -511,6 +524,16 @@ static void clock_log() {
+             (unsigned)g_jumps, (double)g_jump_edges * g_ticks_per_edge * 1000.0 / TB_FREQ);
+     // The sound the AI DMA delivered in that second, which should be its sample rate.
+     fprintf(stderr, "[clock] audio %llu frames\n", (unsigned long long)(audio - last_audio));
++    static const char* const causes[33] = {"GP error", "reset", "DI", "SI", "EXI", "AI", "DSP", "MEM", "VI",
++                                           "PE token", "PE finish", "CP", "debug", "HSP", 0, 0, 0, 0, 0, 0, 0,
++                                           0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "decrementer", "nothing"};
++    fprintf(stderr, "[clock] idle ms by what ended it:");
++    for (int b = 0; b < 33; b++) {
++        if (g_idle_ticks[b] && causes[b])
++            fprintf(stderr, " %s %.0f", causes[b], (double)g_idle_ticks[b] * 1000.0 / TB_FREQ);
++        g_idle_ticks[b] = 0;
++    }
++    fprintf(stderr, "\n");
+     last_edges = edges; last_frames = frames; last_audio = audio;
+ }
+ 
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index c108d2a..fb9d605 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -347,6 +347,7 @@ uint32_t dec_read(CPU* c) {
+ // Interrupts
+ // ---------------------------------------------------------------------------
+ extern std::atomic<uint32_t> g_pi_intsr, g_pi_intmr;
++extern "C" uint32_t g_idle_woke;  // cpu.cpp, idle_hint: what ended an idle wait
+ extern std::atomic<uint64_t> g_next_event_at;
+ 
+ static void irq_deliver(CPU* c, uint32_t exc) {
+@@ -415,8 +416,15 @@ extern "C" void irq_poll(CPU* c) {
+     bool ext = (g_pi_intsr.load() & g_pi_intmr.load()) != 0;
+     if (!ext && !g_dec_pending) return;
+     if (!(c->msr & MSR_EE)) { irq_request(); return; }  // poll again at the next back-edge
+-    if (ext) { LOG(LOG_THREAD, "deliver external irq: intsr=%08X intmr=%08X", g_pi_intsr.load(), g_pi_intmr.load()); irq_deliver(c, 4); return; }
++
++    if (ext) {
++        LOG(LOG_THREAD, "deliver external irq: intsr=%08X intmr=%08X", g_pi_intsr.load(), g_pi_intmr.load());
++        g_idle_woke |= g_pi_intsr.load() & g_pi_intmr.load();
++        irq_deliver(c, 4);
++        return;
++    }
+     g_dec_pending = false;
++    g_idle_woke |= 1u << 31;
+     irq_deliver(c, 8);
+ }
+ 
 -- 
 2.56.1.windows.1
 
