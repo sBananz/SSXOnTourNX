@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/21] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/22] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/21] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/22] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/21] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/22] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/21] Switch: fix the first hardware boot
+Subject: [PATCH 04/22] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/21] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/22] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/21] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/22] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/21] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/22] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/21] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/22] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/21] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/22] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/21] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/22] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/21] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/22] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/21] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/22] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/21] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/22] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/21] CR fields and XER[SO] in locals
+Subject: [PATCH 14/22] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/21] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/22] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/21] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/22] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/21] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/22] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4288,7 +4288,7 @@ index 7645d76..d91dda4 100644
 From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 17:56:35 +0100
-Subject: [PATCH 18/21] Force-inline the remaining load/store helpers (LDS16,
+Subject: [PATCH 18/22] Force-inline the remaining load/store helpers (LDS16,
  LDF32, STF32, byte-reversed)
 
 GCC had left out-of-line copies of these in a few dozen of the generated files.
@@ -4347,7 +4347,7 @@ index 22d1973..9497b18 100644
 From 958e7dc00468731ea05a9e6fc5845d42c52ef5b8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 20:58:11 +0100
-Subject: [PATCH 19/21] Unmasked RAM access through x28; module check compared
+Subject: [PATCH 19/22] Unmasked RAM access through x28; module check compared
  whole only after RAM changes
 
 - GCN_MEM_REG: x28 holds g_mem less 0x80000000, so a guest address in 0x80000000-
@@ -4532,7 +4532,7 @@ index d91dda4..c108d2a 100644
 From 9ace04c25061a4fd2f1204038b2791da970b233e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 21:17:10 +0100
-Subject: [PATCH 20/21] GCN_RECOMP_C_LAUNCHER: run the generated code's
+Subject: [PATCH 20/22] GCN_RECOMP_C_LAUNCHER: run the generated code's
  compiler through a launcher
 
 For compiling the generated code with another compiler than the runtime's.
@@ -4568,7 +4568,7 @@ index bd31779..c429a3b 100644
 From 405dbc8e30f81ce0f63660f5a10491f715602ce8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 22:55:22 +0100
-Subject: [PATCH 21/21] Locals: volatile-only reload after ABI-keeping calls,
+Subject: [PATCH 21/22] Locals: volatile-only reload after ABI-keeping calls,
  write back only changed registers
 
 After a guest call, r1, r14-r31, f14-f31 and cr2-cr4 are kept: the ABI has the callee
@@ -4899,6 +4899,240 @@ index c108d2a..fb9d605 100644
      irq_deliver(c, 8);
  }
  
+-- 
+2.56.1.windows.1
+
+
+From a83c4fa9859ea08489efbdc94f764757c93825b3 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sun, 13 Dec 2026 00:39:38 +0100
+Subject: [PATCH 22/22] Diagnostics: per-thread CPU time beside baton hold,
+ guest call-stack sampler; 2 MB guest RAM on Switch
+
+GCN_SWITCHLOG shows the CPU time each guest thread ran while holding the baton
+(plat_thread_cpu_ns). GCN_GPROF=<f0>-<f1> samples the guest's stacks by its back chain
+for inclusive time per guest function. On the Switch guest RAM is mapped 2 MB aligned,
+on 2 MB aligned memory, so the kernel may use large blocks.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ docs/diagnostics.md  | 13 +++++++++-
+ runtime/platform.cpp | 18 ++++++++++++--
+ runtime/platform.h   |  3 +++
+ runtime/threads.cpp  | 58 +++++++++++++++++++++++++++++++++++++++++---
+ 4 files changed, 85 insertions(+), 7 deletions(-)
+
+diff --git a/docs/diagnostics.md b/docs/diagnostics.md
+index 084a7fc..96e0071 100644
+--- a/docs/diagnostics.md
++++ b/docs/diagnostics.md
+@@ -266,7 +266,18 @@ core it last ran on (`/proc/self/task/<tid>/schedstat`); run time per presented
+ each stage's real cost there, and a thread near 16.7 ms of it a frame at 60 is the one that
+ sets the pace. `GCN_SWITCHLOG=1` prints, per frame, how often the baton passed between the
+ guest's host threads and what the handoffs cost, which neither a profile nor the stall
+-counters see.
++counters see. Beside each guest thread's time holding the baton it prints `(ran <ms>)`, the
++CPU time that thread actually got in it (the Switch's thread tick count, the thread CPU
++clock on POSIX; not on Windows): held well beyond ran is a thread waiting while every other
++guest thread waits behind it, or one sharing its core.
++
++`GCN_GPROF=<first frame>-<last frame>` samples the guest's own call stacks: every
++millisecond it walks the running guest thread's EABI back chain from its last written-back
++stack pointer and, at exit, prints `[gprof] <host thread> <lr> <return addresses...>` per
++sample. Summed by the guest function each return address lies in, counting a function once
++per sample, it gives each function's time including its callees -- which part of a game's
++frame the time goes to, where a host profile only shows the leaves. Run it with `--fast`:
++unpaced, the samples are the guest's work rather than its waits.
+ 
+ To measure a change against the app's conditions without the app, run the harness with
+ `taskset 38` (the three cores a Quest 3 app gets) and an input log, unpaced, and sample
+diff --git a/runtime/platform.cpp b/runtime/platform.cpp
+index a5b7153..c95b9c6 100644
+--- a/runtime/platform.cpp
++++ b/runtime/platform.cpp
+@@ -191,6 +191,7 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+ }
+ 
+ void plat_audio_thread() {}  // the audio library raises its own thread's priority here
++uint64_t plat_thread_cpu_ns() { return 0; }
+ 
+ // ===========================================================================
+ #elif defined(__SWITCH__)
+@@ -291,7 +292,10 @@ static void* sw_reserve_first_fit(size_t size) {
+         const u64 hi = mi.addr + mi.size > base + len ? base + len : mi.addr + mi.size;
+         if (mi.type == MemType_Unmapped && hi > lo) {
+             if (hi - lo > largest) largest = hi - lo;
+-            const u64 p = (lo + guard + 0xFFFF) & ~(u64)0xFFFF;
++            // 2 MB aligned, as the memory behind it (plat_commit): the kernel can then map
++            // the guest's RAM with 2 MB blocks, not 4 KB pages, and its accesses, all over
++            // tens of megabytes, stop missing the TLB.
++            const u64 p = (lo + guard + 0x1FFFFF) & ~(u64)0x1FFFFF;
+             if (p + size + guard <= hi && virtmemAddReservation((void*)p, size)) found = (void*)p;
+         }
+         a = mi.addr + mi.size;
+@@ -307,7 +311,7 @@ void* plat_reserve(size_t size, void*) { return sw_reserve_first_fit(size); }
+ 
+ bool plat_commit(void* base, size_t size) {
+     size = (size + 0xFFF) & ~(size_t)0xFFF;
+-    void* backing = aligned_alloc(0x1000, size);
++    void* backing = aligned_alloc(size >= 0x200000 ? 0x200000 : 0x1000, size);
+     if (!backing) return false;
+     memset(backing, 0, size);
+     // The heap pages become the mapping's; the heap block is never freed.
+@@ -453,6 +457,11 @@ void plat_audio_thread() {
+     svcSetThreadPriority(CUR_THREAD_HANDLE, 0x28);
+     svcSetThreadCoreMask(CUR_THREAD_HANDLE, -1, 0x7);
+ }
++uint64_t plat_thread_cpu_ns() {
++    u64 ticks = 0;  // InfoType_ThreadTickCount: this thread's run time on any core
++    svcGetInfo(&ticks, InfoType_ThreadTickCount, CUR_THREAD_HANDLE, (u64)-1);
++    return armTicksToNs(ticks);
++}
+ 
+ static void* switch_thread_trampoline(void* p) {
+     SwitchThreadStart ts = *(SwitchThreadStart*)p;
+@@ -530,6 +539,11 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+ #else  // POSIX
+ // ===========================================================================
+ void plat_audio_thread() {}  // the audio library raises its own thread's priority here
++uint64_t plat_thread_cpu_ns() {
++    timespec ts{};
++    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
++    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
++}
+ #include <csignal>
+ #include <fcntl.h>
+ #include <sys/mman.h>
+diff --git a/runtime/platform.h b/runtime/platform.h
+index 0974dac..b2d36a1 100644
+--- a/runtime/platform.h
++++ b/runtime/platform.h
+@@ -59,6 +59,9 @@ void plat_thread_role(ThreadRole role, const char* name);
+ // callback: where the scheduler gives a busy thread its core until it waits, the device
+ // thread must outrank the guest's or it stops being run while the guest computes.
+ void plat_audio_thread();
++// The CPU time the calling thread has run, in ns: where it is not the wall time it held
++// a lock, another thread had its core. 0 where the OS does not tell (Windows).
++uint64_t plat_thread_cpu_ns();
+ // One listener, called with every thread recorded so far and then with each as it is
+ // recorded, on that thread. Null removes it.
+ void plat_set_thread_role_listener(void (*fn)(ThreadRole role, long tid));
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index fb9d605..9327a51 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -54,9 +54,12 @@ struct HostThread {
+     uint32_t start_pc = 0;       // where its first guest thread started (GCN_SWITCHLOG)
+     std::chrono::steady_clock::time_point held_since;  // when it last took the baton
+     uint64_t held_ns = 0;        // time holding the baton since the last report
++    uint64_t cpu_since = 0, cpu_ns = 0;  // the CPU time it ran in those (plat_thread_cpu_ns)
+ };
+ 
++uint32_t gx_frames_submitted();
+ static thread_local HostThread* t_self;
++static std::atomic<HostThread*> g_holder;  // the host thread running guest code (GCN_GPROF)
+ static std::unordered_map<uint32_t, Binding> g_bindings;
+ static std::vector<HostThread*> g_threads;
+ static std::atomic<bool> g_quit{false};
+@@ -142,9 +145,11 @@ static void switch_report() {
+     // Each host thread's time holding the baton: its guest thread's work (one guest thread
+     // per host thread at a time), which every other guest thread waits through.
+     for (HostThread* h : g_threads) {
+-        if (h->held_ns >= (uint64_t)(100000 * frames / 60))
++        if (h->held_ns >= (uint64_t)(100000 * frames / 60)) {
+             fprintf(stderr, " h%d(%08X) %.2f", h->id, h->start_pc, h->held_ns / frames / 1e6);
+-        h->held_ns = 0;
++            if (h->cpu_ns) fprintf(stderr, " (ran %.2f)", h->cpu_ns / frames / 1e6);
++        }
++        h->held_ns = h->cpu_ns = 0;
+     }
+     fprintf(stderr, "\n");
+     g_switches = g_switch_ns = 0;
+@@ -184,6 +189,7 @@ static Binding* wait_for_baton(HostThread* self) {
+     if (switchlog() && self->held_since.time_since_epoch().count())
+         self->held_ns += (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(
+                              std::chrono::steady_clock::now() - self->held_since).count();
++    if (switchlog() && self->cpu_since) self->cpu_ns += plat_thread_cpu_ns() - self->cpu_since;
+     if (const int us = baton_spin_us()) {
+         const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
+         for (int i = 0; !self->woken.load(std::memory_order_acquire); i++) {
+@@ -197,7 +203,8 @@ static Binding* wait_for_baton(HostThread* self) {
+         self->cv.wait(lk, [&] { return self->run || g_quit.load() || self->retired; });
+     }
+     if (g_quit || self->retired) { lk.unlock(); plat_thread_exit(); }
+-    if (switchlog()) self->held_since = std::chrono::steady_clock::now();
++    if (switchlog()) { self->held_since = std::chrono::steady_clock::now(); self->cpu_since = plat_thread_cpu_ns(); }
++    g_holder.store(self, std::memory_order_relaxed);
+     return self->resume;
+ }
+ 
+@@ -438,7 +445,50 @@ static void ticker_main() {
+     }
+ }
+ 
++// GCN_GPROF=<first frame>-<last frame>: a sampler of the guest's own call stacks. Every
++// millisecond of host time between those frames it reads the running guest thread's stack
++// pointer and walks the EABI back chain in guest memory, each frame's caller's return
++// address at back chain + 4; at exit it prints one line per sample, "[gprof] <host thread>
++// <lr> <return addresses...>", for summing time by guest function including its callees.
++// The stack pointer is the one last written back (at a call), so a leaf's own frame may be
++// missing: the time still lands on its callers. Racy by design: a torn read is one bad
++// sample, and every address is checked to be in RAM before it is read.
++static void gprof_start() {
++    static const char* e = getenv("GCN_GPROF");
++    if (!e) return;
++    static uint32_t f0 = 0, f1 = 0;
++    if (sscanf(e, "%u-%u", &f0, &f1) != 2) return;
++    std::thread([] {
++        static std::vector<std::vector<uint32_t>> samples;
++        auto in_ram = [](uint32_t a) { return (a & 3) == 0 && (a & 0x3FFFFFFF) < RAM_SIZE - 8 && (a >> 30) == 2; };
++        for (;;) {
++            std::this_thread::sleep_for(std::chrono::milliseconds(1));
++            const uint32_t f = gx_frames_submitted();
++            if (f < f0) continue;
++            if (f > f1 || g_quit) break;
++            HostThread* h = g_holder.load(std::memory_order_relaxed);
++            if (!h) continue;
++            std::vector<uint32_t> s{(uint32_t)h->id, h->cpu.lr};
++            uint32_t sp = h->cpu.r[1];
++            for (int i = 0; i < 48 && in_ram(sp); i++) {
++                const uint32_t back = mem_r32(sp);
++                if (!in_ram(back) || back <= sp) break;
++                s.push_back(mem_r32(back + 4));
++                sp = back;
++            }
++            samples.push_back(std::move(s));
++        }
++        for (auto& s : samples) {
++            fprintf(stderr, "[gprof]");
++            for (uint32_t v : s) fprintf(stderr, " %X", v);
++            fprintf(stderr, "\n");
++        }
++        fflush(stderr);
++    }).detach();
++}
++
+ void threads_start_boot(uint32_t entry) {
++    gprof_start();
+     if (!clock_is_virtual()) {
+         static std::thread ticker(ticker_main);
+         plat_detach(std::move(ticker));
+@@ -448,6 +498,7 @@ void threads_start_boot(uint32_t entry) {
+     struct Boot { static void* main(void* arg) {
+         HostThread* self = (HostThread*)arg;
+         t_self = self;
++        g_holder.store(self, std::memory_order_relaxed);
+         gcn_mem_reg_set();
+         plat_thread_role(ThreadRole::GuestMain, "guest");
+         CPU* c = &self->cpu;
+@@ -464,7 +515,6 @@ void threads_start_boot(uint32_t entry) {
+ static GuestCheck g_guest_check;
+ void debug_set_guest_check(GuestCheck fn) { g_guest_check = fn; }
+ 
+-uint32_t gx_frames_submitted();
+ void debug_dump_threads();
+ 
+ static const uint32_t g_guard = getenv("GCN_GUARD") ? (uint32_t)strtoul(getenv("GCN_GUARD"), nullptr, 16) : 0;
 -- 
 2.56.1.windows.1
 
