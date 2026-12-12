@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/17] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/18] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/17] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/18] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/17] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/18] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/17] Switch: fix the first hardware boot
+Subject: [PATCH 04/18] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/17] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/18] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/17] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/18] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/17] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/18] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/17] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/18] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/17] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/18] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/17] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/18] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/17] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/18] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/17] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/18] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/17] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/18] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/17] CR fields and XER[SO] in locals
+Subject: [PATCH 14/18] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/17] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/18] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/17] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/18] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/17] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/18] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4281,6 +4281,65 @@ index 7645d76..d91dda4 100644
          plat_thread_role(ThreadRole::GuestMain, "guest");
          CPU* c = &self->cpu;
          c->msr = 0x00002032;  // FP, IR, DR, RI (EE off)
+-- 
+2.56.1.windows.1
+
+
+From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sat, 12 Dec 2026 17:56:35 +0100
+Subject: [PATCH 18/18] Force-inline the remaining load/store helpers (LDS16,
+ LDF32, STF32, byte-reversed)
+
+GCC had left out-of-line copies of these in a few dozen of the generated files.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/recomp.h | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/runtime/recomp.h b/runtime/recomp.h
+index 22d1973..9497b18 100644
+--- a/runtime/recomp.h
++++ b/runtime/recomp.h
+@@ -233,13 +233,13 @@ GCN_FAST uint32_t LD16(uint32_t a) {
+     if (LIKELY(GCN_RAM_VIEW(a))) { uint16_t v; memcpy(&v, GCN_RAM_PTR(a), 2); return GCN_BSWAP16(v); }
+     return LD16_slow(a);
+ }
+-static inline uint32_t LDS16(uint32_t a) { return (uint32_t)(int32_t)(int16_t)LD16(a); }
++GCN_FAST uint32_t LDS16(uint32_t a) { return (uint32_t)(int32_t)(int16_t)LD16(a); }
+ GCN_FAST uint32_t LD8(uint32_t a) {
+     if (LIKELY(GCN_RAM_VIEW(a))) return *GCN_RAM_PTR(a);
+     return LD8_slow(a);
+ }
+-static inline uint32_t LD32BR(uint32_t a) { return GCN_BSWAP32(LD32(a)); }
+-static inline uint32_t LD16BR(uint32_t a) { return GCN_BSWAP16((uint16_t)LD16(a)); }
++GCN_FAST uint32_t LD32BR(uint32_t a) { return GCN_BSWAP32(LD32(a)); }
++GCN_FAST uint32_t LD16BR(uint32_t a) { return GCN_BSWAP16((uint16_t)LD16(a)); }
+ GCN_FAST uint64_t LD64(uint32_t a) {
+     if (LIKELY(GCN_RAM_VIEW(a))) { uint64_t v; memcpy(&v, GCN_RAM_PTR(a), 8); return GCN_BSWAP64(v); }
+     return LD64_slow(a);
+@@ -316,16 +316,16 @@ GCN_FAST void ST8(uint32_t a, uint32_t v) {
+     if (LIKELY(GCN_RAM_VIEW(a))) { *GCN_RAM_PTR(a) = (uint8_t)v; return; }
+     ST8_slow(a, v);
+ }
+-static inline void ST32BR(uint32_t a, uint32_t v) { ST32(a, GCN_BSWAP32(v)); }
+-static inline void ST16BR(uint32_t a, uint32_t v) { ST16(a, GCN_BSWAP16((uint16_t)v)); }
++GCN_FAST void ST32BR(uint32_t a, uint32_t v) { ST32(a, GCN_BSWAP32(v)); }
++GCN_FAST void ST16BR(uint32_t a, uint32_t v) { ST16(a, GCN_BSWAP16((uint16_t)v)); }
+ GCN_FAST void ST64(uint32_t a, uint64_t v) {
+     if (LIKELY(GCN_RAM_VIEW(a))) { v = GCN_BSWAP64(v); memcpy(GCN_RAM_PTR(a), &v, 8); return; }
+     ST64_slow(a, v);
+ }
+-static inline double LDF32(uint32_t a) {
++GCN_FAST double LDF32(uint32_t a) {
+     uint32_t v = LD32(a); float f; memcpy(&f, &v, 4); return (double)f;
+ }
+-static inline void STF32(uint32_t a, double d) {
++GCN_FAST void STF32(uint32_t a, double d) {
+     float f = (float)d; uint32_t v; memcpy(&v, &f, 4); ST32(a, v);
+ }
+ 
 -- 
 2.56.1.windows.1
 
