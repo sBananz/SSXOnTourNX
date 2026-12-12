@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/16] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/17] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/16] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/17] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/16] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/17] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/16] Switch: fix the first hardware boot
+Subject: [PATCH 04/17] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/16] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/17] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/16] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/17] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/16] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/17] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/16] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/17] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/16] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/17] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/16] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/17] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/16] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/17] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/16] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/17] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/16] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/17] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/16] CR fields and XER[SO] in locals
+Subject: [PATCH 14/17] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/16] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/17] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/16] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/17] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4067,6 +4067,220 @@ index 0000000..6191c28
 +    g_vcount += edges;
 +    return 1;
 +}
+-- 
+2.56.1.windows.1
+
+
+From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sat, 12 Dec 2026 16:49:37 +0100
+Subject: [PATCH 17/17] GCN_MEM_REG: guest memory base in x28 on AArch64
+ (default on for Switch); per-thread baton time
+
+- GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
+  generated code reads the base of guest memory from it (a global register variable),
+  and each host thread running guest code sets it when it starts. The compiler had
+  been loading the base from a global (adrp + ldr) at every guest load and store.
+  Race on Switch 14.89 -> 15.37 fps.
+- GCN_SWITCHLOG reports each guest thread's time holding the baton per frame, and
+  GCN_STALLS the boot thread's wait for other guest threads.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ CMakeLists.txt      | 16 ++++++++++++++++
+ runtime/gx/fifo.cpp |  5 +++--
+ runtime/gx/gx.h     |  4 +++-
+ runtime/recomp.h    | 12 +++++++++++-
+ runtime/threads.cpp | 29 ++++++++++++++++++++++++++---
+ 5 files changed, 59 insertions(+), 7 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index c99ea2c..bd31779 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -223,11 +223,27 @@ endmacro()
+ #                              in GCN_APPLE_TEAM.
+ # )
+ # The user's image may also be given as -DGAME_ISO=<path>.
++if(NINTENDO_SWITCH)
++  option(GCN_MEM_REG "Keep the guest memory base in x28 for the generated code (AArch64 GCC or Clang)" ON)
++else()
++  option(GCN_MEM_REG "Keep the guest memory base in x28 for the generated code (AArch64 GCC or Clang)" OFF)
++endif()
++
+ function(gcn_add_game)
+   cmake_parse_arguments(G "" "NAME;TITLE;LABEL;DISC_ID;DOL_SHA1;SYMBOLS;TABLES;FPS;PAD_MAP;IMAGE_DIR;ANDROID_PACKAGE;VISIONOS_BUNDLE_ID;DOL_FIXUP;REL_SYMBOLS;SHADER_KEYS" "SOURCES;RELS;REL_RUNTIME" ${ARGN})
+   if(NOT G_LABEL)
+     set(G_LABEL "${G_TITLE}")
+   endif()
++  # GCN_MEM_REG: on AArch64, the base of guest memory lives in x28 for the generated code,
++  # rather than being loaded from a global at every guest load and store (the functions
++  # are large, and the compiler gave the register to something else and loaded the base
++  # again each time). Everything this function builds is compiled with x28 reserved, so
++  # nothing of ours uses it, and libraries keep it as a callee-saved register; each host
++  # thread that runs guest code sets it when it starts (gcn_mem_reg_set, recomp.h).
++  if(GCN_MEM_REG)
++    add_compile_options(-ffixed-x28)
++    add_compile_definitions(GCN_MEM_REG=1)
++  endif()
+   foreach(req NAME TITLE DISC_ID DOL_SHA1 SYMBOLS TABLES FPS)
+     if(NOT G_${req})
+       message(FATAL_ERROR "gcn_add_game: ${req} is required")
+diff --git a/runtime/gx/fifo.cpp b/runtime/gx/fifo.cpp
+index eaa86f8..5600708 100644
+--- a/runtime/gx/fifo.cpp
++++ b/runtime/gx/fifo.cpp
+@@ -131,7 +131,7 @@ bool gx::stalls_on() {
+     static const bool on = getenv("GCN_STALLS") != nullptr;
+     return on;
+ }
+-void gx::stall_add(Stall s, uint64_t us) { g_stall_us[(int)s] += us; }
++void gx::stall_add(Stall s, uint64_t us) { if (s < Stall::Count) g_stall_us[(int)s] += us; }
+ gx::StallTimer::StallTimer(Stall st) : s(st), t0(stalls_on() ? now_us() : 0) {}
+ gx::StallTimer::~StallTimer() {
+     if (t0) stall_add(s, now_us() - t0);
+@@ -141,7 +141,8 @@ static void stall_report(uint32_t frame) {
+     if (!gx::stalls_on() || frame < last + 60) return;
+     last = frame;
+     static const char* names[] = {"guest: fe queue full or a frame ahead", "guest: draw-done", "guest: token read",
+-                                  "fe: transform queue full", "transform: render queue full"};
++                                  "fe: transform queue full", "transform: render queue full",
++                                  "boot thread: other guest threads"};
+     fprintf(stderr, "[stalls] f%u per frame over 60:", frame);
+     for (int i = 0; i < (int)gx::Stall::Count; i++)
+         fprintf(stderr, "%s %s %.2f ms", i ? "," : "", names[i], g_stall_us[i].exchange(0) / 60000.0);
+diff --git a/runtime/gx/gx.h b/runtime/gx/gx.h
+index 9753d3d..0231d4d 100644
+--- a/runtime/gx/gx.h
++++ b/runtime/gx/gx.h
+@@ -79,7 +79,9 @@ uint32_t process(const uint8_t* data, uint32_t len, bool partial_ok);
+ // read), the front end on the transform, the transform on the renderer -- summed and
+ // printed every 60 frames. A thread's time minus its stalls is its own work, which is
+ // what tells the stage that sets the pace from the stages waiting on it.
+-enum class Stall { FeFull, Finish, Token, XfFull, RenderFull, Count };
++// Baton: the boot thread (host 0, which runs the game's main loop in most games) waiting
++// while another guest thread runs, which the single guest CPU puts in series with it.
++enum class Stall { FeFull, Finish, Token, XfFull, RenderFull, Baton, Count };
+ bool stalls_on();
+ uint32_t frames_taken();   // frames the renderer has taken off its queue
+ void stall_add(Stall s, uint64_t us);
+diff --git a/runtime/recomp.h b/runtime/recomp.h
+index ed59632..22d1973 100644
+--- a/runtime/recomp.h
++++ b/runtime/recomp.h
+@@ -161,11 +161,21 @@ static inline uint32_t guest_off_w(uint32_t a) {
+    strict aliasing, so any store might, for all the compiler knows, have changed g_mem.
+    A platform that can map the reservation at a fixed address defines GCN_MEM_BASE, and
+    the generated code then adds a constant instead (mem_init puts it there or stops). */
+-#ifdef GCN_MEM_BASE
++#if defined(GCN_MEM_REG) && defined(GCN_RECOMP_GEN)
++/* GCN_MEM_REG (CMakeLists.txt): the base is in x28, reserved in everything the game build
++   compiles; gcn_mem_reg_set puts it there on each thread that runs guest code. */
++register uint8_t* gcn_mem_x28 __asm__("x28");
++#define GCN_MEM gcn_mem_x28
++#elif defined(GCN_MEM_BASE)
+ #define GCN_MEM ((uint8_t*)(uintptr_t)GCN_MEM_BASE)
+ #else
+ #define GCN_MEM g_mem
+ #endif
++#ifdef GCN_MEM_REG
++static inline void gcn_mem_reg_set(void) { __asm__ volatile("mov x28, %0" : : "r"(g_mem)); }
++#else
++static inline void gcn_mem_reg_set(void) {}
++#endif
+ #define HOST(a) (GCN_MEM + guest_off((uint32_t)(a)))
+ #define HOST_W(a) (GCN_MEM + guest_off_w((uint32_t)(a)))
+ #define IS_MMIO(a) ((uint32_t)((a) - 0xC8000000u) < 0x08000000u)
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index 7645d76..d91dda4 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -15,6 +15,7 @@
+ #include "mmu.h"
+ #include "platform.h"
+ #include "input_log.h"
++#include "gx/gx.h"
+ #include <atomic>
+ #include <chrono>
+ #include <condition_variable>
+@@ -49,6 +50,9 @@ struct HostThread {
+     Binding* resume = nullptr;   // set by whoever wakes us
+     uint32_t start_ctx = 0;      // for fresh threads
+     bool retired = false;        // its guest thread is gone: exit when woken
++    uint32_t start_pc = 0;       // where its first guest thread started (GCN_SWITCHLOG)
++    std::chrono::steady_clock::time_point held_since;  // when it last took the baton
++    uint64_t held_ns = 0;        // time holding the baton since the last report
+ };
+ 
+ static thread_local HostThread* t_self;
+@@ -131,8 +135,17 @@ static void switch_report() {
+     const uint32_t f = gx_frames_submitted();
+     if (f < last_frame + 60) return;
+     const double frames = f - last_frame;
+-    fprintf(stderr, "[switch] f%u per frame over %.0f: %.1f handoffs, %.3f ms (%.1f us each)\n", f, frames,
+-            g_switches / frames, g_switch_ns / frames / 1e6, g_switches ? g_switch_ns / (double)g_switches / 1e3 : 0.0);
++    fprintf(stderr, "[switch] f%u per frame over %.0f: %.1f handoffs, %.3f ms (%.1f us each); guest threads busy ms:",
++            f, frames, g_switches / frames, g_switch_ns / frames / 1e6,
++            g_switches ? g_switch_ns / (double)g_switches / 1e3 : 0.0);
++    // Each host thread's time holding the baton: its guest thread's work (one guest thread
++    // per host thread at a time), which every other guest thread waits through.
++    for (HostThread* h : g_threads) {
++        if (h->held_ns >= (uint64_t)(100000 * frames / 60))
++            fprintf(stderr, " h%d(%08X) %.2f", h->id, h->start_pc, h->held_ns / frames / 1e6);
++        h->held_ns = 0;
++    }
++    fprintf(stderr, "\n");
+     g_switches = g_switch_ns = 0;
+     last_frame = f;
+ }
+@@ -167,6 +180,9 @@ static inline void cpu_relax() {
+ // Block the current host thread until someone hands us the baton. Returns the
+ // binding we should resume at (or nullptr for a fresh start).
+ static Binding* wait_for_baton(HostThread* self) {
++    if (switchlog() && self->held_since.time_since_epoch().count())
++        self->held_ns += (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(
++                             std::chrono::steady_clock::now() - self->held_since).count();
+     if (const int us = baton_spin_us()) {
+         const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
+         for (int i = 0; !self->woken.load(std::memory_order_acquire); i++) {
+@@ -175,8 +191,12 @@ static Binding* wait_for_baton(HostThread* self) {
+         }
+     }
+     std::unique_lock<std::mutex> lk(self->m);
+-    self->cv.wait(lk, [&] { return self->run || g_quit.load() || self->retired; });
++    {
++        gx::StallTimer stall(self->id == 0 ? gx::Stall::Baton : gx::Stall::Count);
++        self->cv.wait(lk, [&] { return self->run || g_quit.load() || self->retired; });
++    }
+     if (g_quit || self->retired) { lk.unlock(); plat_thread_exit(); }
++    if (switchlog()) self->held_since = std::chrono::steady_clock::now();
+     return self->resume;
+ }
+ 
+@@ -238,6 +258,7 @@ static void retire(HostThread* h) {
+ static void* host_thread_main(void* arg) {
+     HostThread* self = (HostThread*)arg;
+     t_self = self;
++    gcn_mem_reg_set();
+     plat_thread_role(ThreadRole::GuestMain, "guest");
+     Binding* b = wait_for_baton(self);
+     if (b) fatal("fresh host thread %d asked to resume a binding", self->id);
+@@ -246,6 +267,7 @@ static void* host_thread_main(void* arg) {
+     context_to_cpu(c, self->start_ctx);
+     mem_w16(self->start_ctx + CTX_STATE, mem_r16(self->start_ctx + CTX_STATE) & ~OS_CONTEXT_STATE_EXC);
+     LOG(LOG_THREAD, "host thread %d starting guest context %08X at %08X", self->id, self->start_ctx, pc);
++    self->start_pc = pc;
+     call_indirect(c, pc);
+     for (;;) call_indirect(c, c->lr);  // thread function returned: continue at LR (OSExitThread)
+     return nullptr;
+@@ -417,6 +439,7 @@ void threads_start_boot(uint32_t entry) {
+     struct Boot { static void* main(void* arg) {
+         HostThread* self = (HostThread*)arg;
+         t_self = self;
++        gcn_mem_reg_set();
+         plat_thread_role(ThreadRole::GuestMain, "guest");
+         CPU* c = &self->cpu;
+         c->msr = 0x00002032;  // FP, IR, DR, RI (EE off)
 -- 
 2.56.1.windows.1
 
