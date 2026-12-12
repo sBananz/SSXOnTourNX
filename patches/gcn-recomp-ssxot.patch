@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/18] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/19] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/18] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/19] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/18] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/19] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/18] Switch: fix the first hardware boot
+Subject: [PATCH 04/19] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/18] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/19] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/18] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/19] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/18] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/19] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/18] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/19] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/18] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/19] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/18] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/19] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/18] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/19] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/18] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/19] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/18] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/19] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/18] CR fields and XER[SO] in locals
+Subject: [PATCH 14/19] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/18] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/19] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/18] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/19] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/18] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/19] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4288,7 +4288,7 @@ index 7645d76..d91dda4 100644
 From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 17:56:35 +0100
-Subject: [PATCH 18/18] Force-inline the remaining load/store helpers (LDS16,
+Subject: [PATCH 18/19] Force-inline the remaining load/store helpers (LDS16,
  LDF32, STF32, byte-reversed)
 
 GCC had left out-of-line copies of these in a few dozen of the generated files.
@@ -4340,6 +4340,191 @@ index 22d1973..9497b18 100644
      float f = (float)d; uint32_t v; memcpy(&v, &f, 4); ST32(a, v);
  }
  
+-- 
+2.56.1.windows.1
+
+
+From 958e7dc00468731ea05a9e6fc5845d42c52ef5b8 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sat, 12 Dec 2026 20:58:11 +0100
+Subject: [PATCH 19/19] Unmasked RAM access through x28; module check compared
+ whole only after RAM changes
+
+- GCN_MEM_REG: x28 holds g_mem less 0x80000000, so a guest address in 0x80000000-
+  0xBFFFFFFF indexes it directly; the fast test is its top two bits. Each access is a
+  shift, a compare and branch, the access and its byte swap. The uncached mirror at
+  0xC0000000 (one access in a whole replay) goes the slow way.
+- modules: an instance's whole-code compare runs again only when the runtime has
+  written RAM (DMA and the like, counted in debug_guard_dma); in between, eight words
+  spread over its code are compared. It was most of each indirect call into a module.
+Race on Switch 15.35 -> 16.67 fps; the replay's RAM is identical on PC and Switch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/modules.cpp | 35 ++++++++++++++++++++++++++++++-----
+ runtime/modules.h   |  2 ++
+ runtime/recomp.h    | 29 ++++++++++++++++++++++-------
+ runtime/threads.cpp |  2 ++
+ 4 files changed, 56 insertions(+), 12 deletions(-)
+
+diff --git a/runtime/modules.cpp b/runtime/modules.cpp
+index 3f7b824..116c0de 100644
+--- a/runtime/modules.cpp
++++ b/runtime/modules.cpp
+@@ -36,7 +36,8 @@ std::unordered_map<uint64_t, std::vector<Candidate>> g_sigs;
+ 
+ // An instance covers the module's code, not its whole region: the game packs modules
+ // closer than the region's length, and a neighbour's instance must not claim an address.
+-struct Instance { uint32_t base, size, module; };
++// checked: the RAM epoch at its last whole-code compare (instance_valid).
++struct Instance { uint32_t base, size, module, checked = 0; };
+ constexpr int MAX_INSTANCES = 256;
+ Instance g_instances[MAX_INSTANCES];
+ std::atomic<int> g_instance_count{0};
+@@ -61,13 +62,37 @@ bool guest_equals(uint32_t addr, const uint8_t* bytes, uint32_t n) {
+ // when the game unloaded one and loaded another at the same address, and the old module's
+ // compiled code ran in place of the new one's, writing its fields at the wrong offsets. A
+ // whole-code compare is one memcmp of a few kilobytes per call into a module.
+-bool instance_valid(const Instance& in) {
++//
++// That compare was most of an indirect call into a module, and a game's sound code makes
++// thousands a frame. So it is made again only once RAM may have taken new bytes since the
++// last one: the epoch counts the runtime's writes of RAM (DMA from the disc, ARAM and the
++// locked cache, dcbz, copy write-backs; modules_ram_written). In between, eight words
++// spread over the code are compared, which a different module in the same place, copied
++// there by the CPU from a buffer loaded earlier, would not match.
++std::atomic<uint32_t> g_ram_epoch{1};
++
++bool instance_valid(Instance& in) {
++    if (!in.base) return false;
+     const RecompModule& m = g_recomp_modules[in.module];
+-    return in.base && guest_equals(in.base + m.entry, m.bytes + m.entry, m.code_end - m.entry);
++    const uint32_t len = m.code_end - m.entry;
++    const uint32_t epoch = g_ram_epoch.load(std::memory_order_acquire);
++    if (in.checked == epoch) {
++        const uint32_t step = (len / 8) & ~3u;
++        for (uint32_t k = 0; k < 8 && step; k++) {
++            const uint32_t off = m.entry + k * step;
++            if (!guest_equals(in.base + off, m.bytes + off, 4)) return false;
++        }
++        return true;
++    }
++    if (!guest_equals(in.base + m.entry, m.bytes + m.entry, len)) return false;
++    in.checked = epoch;
++    return true;
+ }
+ 
+ }  // namespace
+ 
++void modules_ram_written() { g_ram_epoch.fetch_add(1, std::memory_order_acq_rel); }
++
+ void modules_init() {
+     for (uint32_t i = 0; i < g_recomp_func_count; i++) {
+         uint32_t a = g_recomp_funcs[i].addr;
+@@ -150,10 +175,10 @@ bool modules_bind(uint32_t addr) {
+         if (!in.base && slot < 0) slot = i;
+     }
+     if (slot >= 0) {
+-        g_instances[slot] = {base, m.code_end, best->module};
++        g_instances[slot] = {base, m.code_end, best->module, 0};
+     } else {
+         if (n >= MAX_INSTANCES) fatal("modules: more than %d loaded at once", MAX_INSTANCES);
+-        g_instances[n] = {base, m.code_end, best->module};
++        g_instances[n] = {base, m.code_end, best->module, 0};
+         g_instance_count.store(n + 1, std::memory_order_release);
+     }
+     LOG(LOG_OS, "module %s bound at %08X (called at +%X, %u of %u bytes match)", m.name, base, best->off, best_score, m.code_end - m.entry);
+diff --git a/runtime/modules.h b/runtime/modules.h
+index fe69f48..37b45ba 100644
+--- a/runtime/modules.h
++++ b/runtime/modules.h
+@@ -6,3 +6,5 @@ void modules_init();
+ // `addr` is in no recompiled function: find which module the game loaded there, by its
+ // bytes, and remember where. True when one was found.
+ bool modules_bind(uint32_t addr);
++// The runtime wrote guest RAM (a DMA and the like): module instances are compared whole again.
++void modules_ram_written();
+diff --git a/runtime/recomp.h b/runtime/recomp.h
+index 9497b18..d5343bc 100644
+--- a/runtime/recomp.h
++++ b/runtime/recomp.h
+@@ -161,18 +161,22 @@ static inline uint32_t guest_off_w(uint32_t a) {
+    strict aliasing, so any store might, for all the compiler knows, have changed g_mem.
+    A platform that can map the reservation at a fixed address defines GCN_MEM_BASE, and
+    the generated code then adds a constant instead (mem_init puts it there or stops). */
+-#if defined(GCN_MEM_REG) && defined(GCN_RECOMP_GEN)
+-/* GCN_MEM_REG (CMakeLists.txt): the base is in x28, reserved in everything the game build
+-   compiles; gcn_mem_reg_set puts it there on each thread that runs guest code. */
+-register uint8_t* gcn_mem_x28 __asm__("x28");
+-#define GCN_MEM gcn_mem_x28
+-#elif defined(GCN_MEM_BASE)
++#if defined(GCN_MEM_BASE)
+ #define GCN_MEM ((uint8_t*)(uintptr_t)GCN_MEM_BASE)
+ #else
+ #define GCN_MEM g_mem
+ #endif
++#if defined(GCN_MEM_REG) && defined(GCN_RECOMP_GEN)
++/* GCN_MEM_REG (CMakeLists.txt): x28, reserved in everything the game build compiles,
++   holds g_mem less 0x80000000, so that x28 plus a guest address in 0x80000000-0xBFFFFFFF
++   is its byte (the same offset the mask below gives there). gcn_mem_reg_set puts it there
++   on each thread that runs guest code. */
++register uint8_t* gcn_mem_x28 __asm__("x28");
++#endif
+ #ifdef GCN_MEM_REG
+-static inline void gcn_mem_reg_set(void) { __asm__ volatile("mov x28, %0" : : "r"(g_mem)); }
++static inline void gcn_mem_reg_set(void) {
++    __asm__ volatile("mov x28, %0" : : "r"(g_mem - 0x80000000ull));
++}
+ #else
+ static inline void gcn_mem_reg_set(void) {}
+ #endif
+@@ -206,8 +210,17 @@ void mmio_write8(uint32_t a, uint8_t v);
+ #define GCN_SLOW static __attribute__((noinline, cold))
+ #define GCN_FAST static inline __attribute__((always_inline))
+ #endif
++#if defined(GCN_MEM_REG) && defined(GCN_RECOMP_GEN)
++/* With the base in x28 (above), the test is the top two bits (0x80000000-0xBFFFFFFF) and
++   the address is the index, unmasked: a shift, a compare and the access with its byte
++   swap. The uncached mirror at 0xC0000000, which games hardly use from the CPU, goes the
++   slow way, which masks the address as before. */
++#define GCN_RAM_VIEW(a) (((uint32_t)(a) >> 30) == 2u)
++#define GCN_RAM_PTR(a) (gcn_mem_x28 + (uint32_t)(a))
++#else
+ #define GCN_RAM_VIEW(a) ((uint32_t)((uint32_t)(a) - 0x80000000u) < 0x48000000u)
+ #define GCN_RAM_PTR(a) (GCN_MEM + ((uint32_t)(a) & 0x3FFFFFFFu))
++#endif
+ 
+ GCN_SLOW uint32_t LD32_slow(uint32_t a) {
+     if (UNLIKELY(IS_MMIO(a))) return mmio_read32(a);
+@@ -516,6 +529,8 @@ void gcn_locals_changed(uint32_t fn, int reg, uint32_t was, uint32_t now);
+    local (the handler saves and restores the other registers itself). */
+ #ifdef GCN_RECOMP_GEN
+ #define GCN_FLUSH_E() ((void)0)
++/* (Writing back only when the access might fault -- a page-table address the TLB misses --
++   was tried: no faster on the Switch, and the test at each access made the code larger.) */
+ #define GCN_LD_L(fn, a) (LIKELY(GCN_RAM_VIEW(a)) ? fn(a) : (GCN_FLUSH_E(), fn(a)))
+ #define GCN_ST_L(fn, a, v) (LIKELY(GCN_RAM_VIEW(a)) ? fn(a, v) : (GCN_FLUSH_E(), fn(a, v)))
+ #define LD8(a) GCN_LD_L(LD8, a)
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index d91dda4..c108d2a 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -16,6 +16,7 @@
+ #include "platform.h"
+ #include "input_log.h"
+ #include "gx/gx.h"
++#include "modules.h"
+ #include <atomic>
+ #include <chrono>
+ #include <condition_variable>
+@@ -474,6 +475,7 @@ static void guard_check(const char* where) {
+ }
+ 
+ void debug_guard_dma(const char* what, uint32_t addr, uint32_t len) {
++    modules_ram_written();  // every write of RAM by the runtime comes through here
+     if (!g_guard) return;
+     // Main memory is mirrored at 0x0, 0x8 and 0xC; the locked cache at 0xE is not RAM.
+     const bool ram = (addr >> 28) == 0x0 || (addr >> 28) == 0x8 || (addr >> 28) == 0xC;
 -- 
 2.56.1.windows.1
 
