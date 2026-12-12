@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/13] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/14] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/13] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/14] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/13] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/14] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/13] Switch: fix the first hardware boot
+Subject: [PATCH 04/14] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/13] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/14] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/13] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/14] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/13] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/14] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/13] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/14] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/13] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/14] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/13] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/14] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/13] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/14] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/13] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/14] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/13] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/14] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3610,6 +3610,177 @@ index c256ba6..ed59632 100644
  /* The BATs cover 0x80000000 and 0xC0000000; 0x02000000-0x7FFFFFFF is reachable only
     through a page table the game set up, and goes through runtime/mmu.cpp. Below that is
     physical RAM, which the runtime's own DMA and the page table walk address directly.
+-- 
+2.56.1.windows.1
+
+
+From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sat, 12 Dec 2026 14:53:33 +0100
+Subject: [PATCH 14/14] CR fields and XER[SO] in locals
+
+recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
+GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
+compare macros overridden around the function. A compare wrote a byte of the struct for
+the branch after it to read back, and each compare read xer_so, which any store to guest
+memory might, for the compiler, have changed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ recomp/recomp.py | 88 +++++++++++++++++++++++++++++++++++++++++++++---
+ 1 file changed, 84 insertions(+), 4 deletions(-)
+
+diff --git a/recomp/recomp.py b/recomp/recomp.py
+index 501de1b..e47b186 100644
+--- a/recomp/recomp.py
++++ b/recomp/recomp.py
+@@ -221,6 +221,60 @@ _fassign = re.compile(r'\bf(\d+)\.[du]\s*=(?!=)|\bf(\d+)\s*=(?!=)')
+ _passign = re.compile(r'\bp(\d+)\s*=(?!=)')
+ # psq_load/psq_store work on c->f and c->ps1 by register number: written out here on
+ # the locals instead, with the quantised cases (rare) through the struct.
++# And the CR fields and XER[SO] (GCN_RECOMP_CRLOCALS, default on with the GPRs): crN and
++# xso. A compare wrote a byte of the struct and the branch after it read it back, and every
++# compare read xer_so, which a store to guest memory might (for the compiler) have changed.
++CRLOCALS = LOCALS and os.environ.get('GCN_RECOMP_CRLOCALS', '1') != '0'
++_crreg = re.compile(r'c->cr\[(\d)\]')
++_crb = re.compile(r'\bCRB\((\d+)\)')
++_setcrb = re.compile(r'\bSET_CRB\((\d+), (.*)\);')
++_crassign = re.compile(r'\bcr(\d)\s*=(?!=)')
++# Inside a function with CR locals (emitted before it, undone after it).
++CR_MACROS = [
++    '#define CMPS(a, b) ((uint8_t)(((a) < (b) ? 8 : (a) > (b) ? 4 : 2) | xso))',
++    '#define CMPU(a, b) ((uint8_t)(((uint32_t)(a) < (uint32_t)(b) ? 8 : (uint32_t)(a) > (uint32_t)(b) ? 4 : 2) | xso))',
++    '#define SET_CR0(v) (cr0 = CMPS((int32_t)(v), 0))',
++    '#define GET_CR() (((uint32_t)cr0 << 28) | ((uint32_t)cr1 << 24) | ((uint32_t)cr2 << 20) | ((uint32_t)cr3 << 16)'
++    ' | ((uint32_t)cr4 << 12) | ((uint32_t)cr5 << 8) | ((uint32_t)cr6 << 4) | (uint32_t)cr7)',
++    '#define SET_CR(v) do { uint32_t _v = (v); cr0 = (_v >> 28) & 0xF; cr1 = (_v >> 24) & 0xF; cr2 = (_v >> 20) & 0xF;'
++    ' cr3 = (_v >> 16) & 0xF; cr4 = (_v >> 12) & 0xF; cr5 = (_v >> 8) & 0xF; cr6 = (_v >> 4) & 0xF; cr7 = _v & 0xF; } while (0)',
++    '#define GET_XER() (((uint32_t)xso << 31) | ((uint32_t)c->xer_ov << 30) | ((uint32_t)c->xer_ca << 29) | c->xer_bc)',
++    '#define SET_XER(v) do { uint32_t _v = (v); xso = _v >> 31; c->xer_ov = (_v >> 30) & 1; c->xer_ca = (_v >> 29) & 1;'
++    ' c->xer_bc = _v & 0x7F; } while (0)',
++    '#define SET_OV(x) do { c->xer_ov = (uint8_t)(x); xso |= c->xer_ov; } while (0)',
++]
++CR_MACRO_NAMES = ['CMPS', 'CMPU', 'SET_CR0', 'GET_CR', 'SET_CR', 'GET_XER', 'SET_XER', 'SET_OV']
++
++
++def _cr_local(ln, crused, crwritten):
++    ln = _crreg.sub(lambda m: 'cr' + m.group(1), ln)
++    ln = ln.replace('c->xer_so', 'xso')
++
++    def setcrb(m):
++        n = int(m.group(1))
++        f, sh = n >> 2, 3 - (n & 3)
++        crwritten.add(f)
++        crused.add(f)
++        return f'cr{f} = (uint8_t)((cr{f} & ~{1 << sh}) | ((!!({m.group(2)})) << {sh}));'
++    ln = _setcrb.sub(setcrb, ln)
++
++    def crb(m):
++        n = int(m.group(1))
++        crused.add(n >> 2)
++        return f'((cr{n >> 2} >> {3 - (n & 3)}) & 1)'
++    ln = _crb.sub(crb, ln)
++    if 'SET_CR0(' in ln:
++        crwritten.add(0)
++    if 'GET_CR()' in ln:
++        crused.update(range(8))
++    if 'SET_CR(' in ln:
++        crused.update(range(8))
++        crwritten.update(range(8))
++    crused.update(int(m) for m in re.findall(r'\bcr(\d)\b', ln))
++    crwritten.update(int(m) for m in _crassign.findall(ln))
++    return ln
++
++
+ _psq = re.compile(r'psq_(load|store)\(c, (.*?), (\d+), (\d+), (\d+)\);')
+ 
+ 
+@@ -261,6 +315,8 @@ def localize(lines, addr=0):
+     if any(re.search(r'c->r\[[^0-9]', ln) for ln in lines):
+         return None  # a register indexed by a variable: leave the function as it was
+     floc = FLOCALS and not any(re.search(r'c->(f|ps1)\[[^0-9]', ln) for ln in lines)
++    crloc = CRLOCALS and not any(re.search(r'c->cr\[[^0-9]', ln) for ln in lines)
++    crused, crwritten = set(), set()
+     out, used, written = [], set(), set()
+     fused, fwritten, pused, pwritten = set(), set(), set(), set()
+     for ln in lines:
+@@ -273,9 +329,15 @@ def localize(lines, addr=0):
+                 head, code = '', ln
+             else:
+                 head += sep
+-            out.append(f'{head} GCN_FLUSH(); {code.strip()} GCN_RELOAD();')
++            code = code.strip()
++            if crloc:
++                code = _crb.sub(lambda m: (crused.add(int(m.group(1)) >> 2) or
++                                           f'((cr{int(m.group(1)) >> 2} >> {3 - (int(m.group(1)) & 3)}) & 1)'), code)
++            out.append(f'{head} GCN_FLUSH(); {code} GCN_RELOAD();')
+             continue
+         new = _reg.sub(lambda m: 'r' + m.group(1), ln)
++        if crloc:
++            new = _cr_local(new, crused, crwritten)
+         used.update(int(m) for m in re.findall(r'\br(\d+)\b', new))
+         written.update(int(m) for m in _assign.findall(new))
+         if floc:
+@@ -308,6 +370,15 @@ def localize(lines, addr=0):
+         decl += ('' if decl else '\t') + ' double ' + ', '.join(f'p{n} = c->ps1[{n}]' for n in pused) + ';'
+     flush += ''.join(f' c->f[{n}] = f{n};' for n in fwritten) + ''.join(f' c->ps1[{n}] = p{n};' for n in pwritten)
+     reload += ''.join(f' f{n} = c->f[{n}];' for n in fused) + ''.join(f' p{n} = c->ps1[{n}];' for n in pused)
++    xso_used = crloc and any('xso' in ln for ln in out) or bool(crused)
++    if crloc and (crused or xso_used):
++        # GET_CR and friends name every field: declare all eight (unused ones fold away).
++        decl += ('' if decl else '\t') + ' uint8_t ' + ', '.join(f'cr{n} = c->cr[{n}]' for n in range(8)) + ', xso = c->xer_so;'
++        crwritten = sorted(crwritten)
++        flush += ''.join(f' c->cr[{n}] = cr{n};' for n in crwritten) + ' c->xer_so = xso;'
++        reload += ''.join(f' cr{n} = c->cr[{n}];' for n in sorted(crused)) + ' xso = c->xer_so;'
++    else:
++        crloc = False
+     if LOCALS_CHECK and used:
+         decl += ' uint32_t ' + ', '.join(f's{n} = r{n}' for n in used) + ';'
+         flush = (' '.join(f'if (c->r[{n}] != s{n}) gcn_locals_changed(0x{addr:08X}u, {n}, s{n}, c->r[{n}]);'
+@@ -321,16 +392,21 @@ def localize(lines, addr=0):
+     # this function goes on with its locals after. Every written register at every access
+     # made the code nearly twice the size, too big to start on the Switch.
+     _fe = [n for n in written if n == 1 or n >= 14]
++    _cre = [n for n in (crwritten if crloc else []) if 2 <= n <= 4]
+     flush_e = ('(' + ''.join(f'c->r[{n}] = r{n}, ' for n in _fe)
+                + ''.join(f'c->f[{n}] = f{n}, ' for n in fwritten if n >= 14)
+-               + ''.join(f'c->ps1[{n}] = p{n}, ' for n in pwritten if n >= 14) + '(void)0)')
++               + ''.join(f'c->ps1[{n}] = p{n}, ' for n in pwritten if n >= 14)
++               + ''.join(f'c->cr[{n}] = cr{n}, ' for n in _cre) + '(void)0)')
+     # Accesses through the stack pointer or the small-data bases are always to main RAM
+     # through the BATs, never a fault: they skip the macro (a parenthesised name is not a
+     # macro call) and so its rare path.
+     out = [_ram_only(ln) for ln in out]
+     macros = (f'#define GCN_FLUSH() do {{ {flush} }} while (0)',
+               f'#define GCN_RELOAD() do {{ {reload} }} while (0)',
+-              f'#undef GCN_FLUSH_E' + chr(10) + f'#define GCN_FLUSH_E() {flush_e}')
++              f'#undef GCN_FLUSH_E' + chr(10) + f'#define GCN_FLUSH_E() {flush_e}'
++              + (chr(10) + chr(10).join(f'#pragma push_macro("{n}")' + chr(10) + f'#undef {n}' for n in CR_MACRO_NAMES)
++                 + chr(10) + chr(10).join(CR_MACROS) if crloc else ''),
++              crloc)
+     if (used or fused or pused) and not decl.startswith('\t'):
+         decl = '\t' + decl
+     return decl, out, macros
+@@ -666,7 +742,7 @@ def main():
+             emit_body(f, out)
+             loc = localize(out[start:], f.addr)
+             if loc:
+-                decl, body, (flush, reload, flush_e) = loc
++                decl, body, (flush, reload, flush_e, crloc) = loc
+                 # The signature line, then ENTER (and for several entries the entry switch:
+                 # its opening, a case per entry, its close). The locals are declared right
+                 # after the signature, and the function's two macros just before it.
+@@ -682,6 +758,10 @@ def main():
+                 out.append('#undef GCN_RELOAD')
+                 out.append('#undef GCN_FLUSH_E')
+                 out.append('#define GCN_FLUSH_E() ((void)0)')
++                if crloc:
++                    for n in CR_MACRO_NAMES:
++                        out.append(f'#undef {n}')
++                        out.append(f'#pragma pop_macro("{n}")')
+             else:
+                 out.append('}')
+             if multi:
 -- 
 2.56.1.windows.1
 
