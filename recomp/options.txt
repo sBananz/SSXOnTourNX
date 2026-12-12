@@ -1,0 +1,6 @@
+# Translation choices for this game (gcn-recomp/recomp/recomp.py, options.txt).
+
+# The SDK's FPU context saves, exception handlers and init code are the only readers of
+# the FPSCR, and none of them looks at FPRF; recording it cost two stores at each of
+# some 37,000 floating-point instructions.
+fprf off

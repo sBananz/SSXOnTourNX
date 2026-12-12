@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/11] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/12] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/11] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/12] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/11] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/12] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/11] Switch: fix the first hardware boot
+Subject: [PATCH 04/12] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/11] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/12] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/11] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/12] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/11] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/12] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/11] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/12] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/11] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/12] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/11] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/12] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/11] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/12] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3191,6 +3191,389 @@ index 6a5ca5c..70414b6 100644
  
  #ifdef __cplusplus
  }
+-- 
+2.56.1.windows.1
+
+
+From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sat, 12 Dec 2026 11:09:48 +0100
+Subject: [PATCH 12/12] FPRs in locals, an options table, an inline TLB hit, a
+ lazy switch log
+
+recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
+GCN_RECOMP_FLOCALS=0 turns it off), psq_load/psq_store written out on them with the
+quantised cases through the struct. A game's tables may hold options.txt; `fprf off`
+drops the FPSCR[FPRF] record from every arithmetic instruction, for a game whose FPSCR
+readers never look at it.
+
+The software TLB is a plain array of 64-bit words that recomp.h reads inline
+(gcn_vm_off), so an access to a page already mapped costs a load and a compare, not the
+call into mmu.cpp. GCN_SWITCHLOG is read on first use, so a frontend that sets the
+environment from its arguments can turn it on; GCN_BATON_SPIN=<us> optionally spins
+before sleeping on a handoff; GCN_PROFILE_ROWS sets how many rows a profile writes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ recomp/ppc.py            | 15 +++++++++-
+ recomp/recomp.py         | 62 +++++++++++++++++++++++++++++++++++++++-
+ runtime/host_profile.cpp |  6 +++-
+ runtime/mmu.cpp          | 19 ++++++------
+ runtime/recomp.h         | 18 ++++++++++--
+ runtime/threads.cpp      | 39 +++++++++++++++++++++++--
+ 6 files changed, 143 insertions(+), 16 deletions(-)
+
+diff --git a/recomp/ppc.py b/recomp/ppc.py
+index d2ffee7..4017929 100644
+--- a/recomp/ppc.py
++++ b/recomp/ppc.py
+@@ -539,6 +539,19 @@ FPRF_S = ' c->fprf_v = v; c->fprf_pending = 2;'
+ FPRF_D = ' c->fprf_v = v; c->fprf_pending = 1;'
+ 
+ 
++def set_fprf(on):
++    """A game's tables can turn the record off (options.txt, `fprf off`): two stores at
++    every arithmetic instruction, for a field few games read; FPSCR_READ then gives the
++    last value the record or an mtfs set."""
++    global FPRF_S, FPRF_D, FPRF_PAIR
++    FPRF_S = ' c->fprf_v = v; c->fprf_pending = 2;' if on else ''
++    FPRF_D = ' c->fprf_v = v; c->fprf_pending = 1;' if on else ''
++    FPRF_PAIR = ' c->fprf_v = v0; c->fprf_pending = 2;' if on else ''
++
++
++FPRF_PAIR = ' c->fprf_v = v0; c->fprf_pending = 2;'
++
++
+ def translate59(pc, i, d, a, b, cc, rc):
+     xo = (i >> 1) & 0x1F
+     ops = {
+@@ -628,7 +641,7 @@ def translate4(pc, i, d, a, b, cc, rc):
+         fprf = ''
+         if rnd:
+             e0, e1 = f'(double)(float)({e0})', f'(double)(float)({e1})'
+-            fprf = ' c->fprf_v = v0; c->fprf_pending = 2;'
++            fprf = FPRF_PAIR
+         return f'{{ double v0 = {e0}, v1 = {e1}; {F(d)} = v0; {P1(d)} = v1;{fprf} }}' + cr1(rc)
+ 
+     if xo6 in (6, 7, 38, 39):  # psq_lx psq_stx psq_lux psq_stux
+diff --git a/recomp/recomp.py b/recomp/recomp.py
+index 852a87e..501de1b 100644
+--- a/recomp/recomp.py
++++ b/recomp/recomp.py
+@@ -212,6 +212,29 @@ NO_SYNC = {'FPSCR_READ', 'FCTIW', 'psq_load', 'psq_store', 'hle_set_fpscr', 'ENT
+ _call_c = re.compile(r'\b([A-Za-z_]\w*)\s*\(\s*c\s*[,)]')
+ _reg = re.compile(r'c->r\[(\d+)\]')
+ _assign = re.compile(r'\br(\d+)\s*=(?!=)')
++# The FPRs too (GCN_RECOMP_FLOCALS, default on with the GPRs): ps0 as an FPR union fN,
++# ps1 as a double pN.
++FLOCALS = LOCALS and os.environ.get('GCN_RECOMP_FLOCALS', '1') != '0'
++_freg = re.compile(r'c->f\[(\d+)\]')
++_preg = re.compile(r'c->ps1\[(\d+)\]')
++_fassign = re.compile(r'\bf(\d+)\.[du]\s*=(?!=)|\bf(\d+)\s*=(?!=)')
++_passign = re.compile(r'\bp(\d+)\s*=(?!=)')
++# psq_load/psq_store work on c->f and c->ps1 by register number: written out here on
++# the locals instead, with the quantised cases (rare) through the struct.
++_psq = re.compile(r'psq_(load|store)\(c, (.*?), (\d+), (\d+), (\d+)\);')
++
++
++def _psq_local(m):
++    op, ea, n, w, q = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
++    if op == 'load':
++        p1 = '1.0' if w == '1' else f'LDF32(_pe + 4)'
++        return (f'{{ uint32_t _pe = {ea}; if (LIKELY(((c->gqr[{q}] >> 16) & 7) < 4)) '
++                f'{{ f{n}.d = LDF32(_pe); p{n} = {p1}; }} else {{ (void)GCN_FLUSH_E(); '
++                f'psq_load_quantised(c, _pe, {n}, {w}, {q}); f{n} = c->f [{n}]; p{n} = c->ps1 [{n}]; }} }}')
++    p1 = '' if w == '1' else f' STF32(_pe + 4, p{n});'
++    return (f'{{ uint32_t _pe = {ea}; if (LIKELY((c->gqr[{q}] & 7) < 4)) '
++            f'{{ STF32(_pe, f{n}.d);{p1} }} else {{ (void)GCN_FLUSH_E(); c->f [{n}] = f{n}; c->ps1 [{n}] = p{n}; '
++            f'psq_store_quantised(c, _pe, {n}, {w}, {q}); }} }}')
+ 
+ 
+ _MEMOPS = r'(LD8|LD16|LDS16|LD32|LD64|LDF32|ST8|ST16|ST32|ST64|STF32)'
+@@ -237,7 +260,9 @@ def localize(lines, addr=0):
+         return None
+     if any(re.search(r'c->r\[[^0-9]', ln) for ln in lines):
+         return None  # a register indexed by a variable: leave the function as it was
++    floc = FLOCALS and not any(re.search(r'c->(f|ps1)\[[^0-9]', ln) for ln in lines)
+     out, used, written = [], set(), set()
++    fused, fwritten, pused, pwritten = set(), set(), set(), set()
+     for ln in lines:
+         calls = [m.group(1) for m in _call_c.finditer(ln) if m.group(1) not in NO_SYNC]
+         if calls:
+@@ -253,6 +278,17 @@ def localize(lines, addr=0):
+         new = _reg.sub(lambda m: 'r' + m.group(1), ln)
+         used.update(int(m) for m in re.findall(r'\br(\d+)\b', new))
+         written.update(int(m) for m in _assign.findall(new))
++        if floc:
++            new = _psq.sub(_psq_local, new)
++            new = _freg.sub(lambda m: 'f' + m.group(1), new)
++            new = _preg.sub(lambda m: 'p' + m.group(1), new)
++            # The quantised psq path's own struct accesses were written as c->f[N]/c->ps1[N]
++            # after the rename, and stay so (they are inside the generated text above).
++            fused.update(int(m) for m in re.findall(r'\bf(\d+)\b', new))
++            pused.update(int(m) for m in re.findall(r'\bp(\d+)\b', new))
++            for a, b in _fassign.findall(new):
++                fwritten.add(int(a or b))
++            pwritten.update(int(m) for m in _passign.findall(new))
+         new = new.replace('IRQ_CHECK();', 'IRQ_CHECK_L();').replace('IDLE_CHECK();', 'IDLE_CHECK_L();')
+         new = new.replace('RET();', '{ GCN_FLUSH(); RET(); }')
+         out.append(new)
+@@ -263,6 +299,15 @@ def localize(lines, addr=0):
+     decl = '\tuint32_t ' + ', '.join(f'r{n} = c->r[{n}]' for n in used) + ';' if used else ''
+     flush = ' '.join(f'c->r[{n}] = r{n};' for n in written)
+     reload = ' '.join(f'r{n} = c->r[{n}];' for n in used)
++    fused, pused = sorted(fused), sorted(pused)
++    fwritten = sorted(n for n in fwritten if n in fused)
++    pwritten = sorted(n for n in pwritten if n in pused)
++    if fused:
++        decl += ('' if decl else '\t') + ' FPR ' + ', '.join(f'f{n} = c->f[{n}]' for n in fused) + ';'
++    if pused:
++        decl += ('' if decl else '\t') + ' double ' + ', '.join(f'p{n} = c->ps1[{n}]' for n in pused) + ';'
++    flush += ''.join(f' c->f[{n}] = f{n};' for n in fwritten) + ''.join(f' c->ps1[{n}] = p{n};' for n in pwritten)
++    reload += ''.join(f' f{n} = c->f[{n}];' for n in fused) + ''.join(f' p{n} = c->ps1[{n}];' for n in pused)
+     if LOCALS_CHECK and used:
+         decl += ' uint32_t ' + ', '.join(f's{n} = r{n}' for n in used) + ';'
+         flush = (' '.join(f'if (c->r[{n}] != s{n}) gcn_locals_changed(0x{addr:08X}u, {n}, s{n}, c->r[{n}]);'
+@@ -276,7 +321,9 @@ def localize(lines, addr=0):
+     # this function goes on with its locals after. Every written register at every access
+     # made the code nearly twice the size, too big to start on the Switch.
+     _fe = [n for n in written if n == 1 or n >= 14]
+-    flush_e = '(' + ''.join(f'c->r[{n}] = r{n}, ' for n in _fe) + '(void)0)'
++    flush_e = ('(' + ''.join(f'c->r[{n}] = r{n}, ' for n in _fe)
++               + ''.join(f'c->f[{n}] = f{n}, ' for n in fwritten if n >= 14)
++               + ''.join(f'c->ps1[{n}] = p{n}, ' for n in pwritten if n >= 14) + '(void)0)')
+     # Accesses through the stack pointer or the small-data bases are always to main RAM
+     # through the BATs, never a fault: they skip the macro (a parenthesised name is not a
+     # macro call) and so its rare path.
+@@ -284,6 +331,8 @@ def localize(lines, addr=0):
+     macros = (f'#define GCN_FLUSH() do {{ {flush} }} while (0)',
+               f'#define GCN_RELOAD() do {{ {reload} }} while (0)',
+               f'#undef GCN_FLUSH_E' + chr(10) + f'#define GCN_FLUSH_E() {flush_e}')
++    if (used or fused or pused) and not decl.startswith('\t'):
++        decl = '\t' + decl
+     return decl, out, macros
+ 
+ 
+@@ -302,6 +351,17 @@ def main():
+     syms = load_symbols(sym_path)
+     if os.path.exists(dol_path + '.syms'):
+         syms += load_symbols(dol_path + '.syms')
++    # options.txt: "<option> <value>" lines, for translation choices a game makes.
++    #   fprf off   don't record FPSCR[FPRF] at each arithmetic instruction (ppc.set_fprf)
++    opts = {}
++    op = os.path.join(tables, 'options.txt')
++    if os.path.exists(op):
++        for line in open(op):
++            parts = line.split('#', 1)[0].split()
++            if len(parts) == 2:
++                opts[parts[0]] = parts[1]
++    if opts.get('fprf') == 'off':
++        ppc.set_fprf(False)
+     names = load_kv(os.path.join(tables, 'names.txt'))
+     hle = load_list(os.path.join(tables, 'hle.txt'))
+ 
+diff --git a/runtime/host_profile.cpp b/runtime/host_profile.cpp
+index 1b85d10..c06ead7 100644
+--- a/runtime/host_profile.cpp
++++ b/runtime/host_profile.cpp
+@@ -169,7 +169,11 @@ void prof_write(bool final) {
+     std::sort(stacks.begin(), stacks.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+     if (stacks.size() > 400) stacks.resize(400);
+     std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+-    if (rows.size() > 3000) rows.resize(3000);
++    // GCN_PROFILE_ROWS=<n> (default 3000): how many of the busiest addresses to write. A
++    // thread whose time is spread thinly over much code (recompiled guest code) is mostly
++    // in rows below the default cut.
++    static const size_t max_rows = getenv("GCN_PROFILE_ROWS") ? (size_t)atol(getenv("GCN_PROFILE_ROWS")) : 3000;
++    if (rows.size() > max_rows) rows.resize(max_rows);
+     // Written beside and then renamed over: the process can be ended from the HOME menu
+     // at any moment, and a half-written file would lose what matters most.
+     const std::string tmp = std::string(path) + ".tmp";
+diff --git a/runtime/mmu.cpp b/runtime/mmu.cpp
+index 83ff9f4..eaff946 100644
+--- a/runtime/mmu.cpp
++++ b/runtime/mmu.cpp
+@@ -46,11 +46,14 @@ enum { SPR_DSISR = 18, SPR_DAR = 19, SPR_SRR0 = 26, SPR_SRR1 = 27 };
+ // The TLB: page number in the high word; physical page, valid (1) and writable (2) in the
+ // low word. One 64-bit word per entry so that a reader on another thread sees one entry
+ // or the other, never half of each.
+-static const uint32_t TLB_ENTRIES = 4096;
+-static std::atomic<uint64_t> g_tlb[TLB_ENTRIES];
++// Plain aligned 64-bit words, each loaded and stored whole (single-copy atomic on the
++// 64-bit hosts this runs on): recomp.h reads them inline (gcn_vm_off).
++static const uint32_t TLB_ENTRIES = GCN_TLB_ENTRIES;
++extern "C" { volatile uint64_t g_gcn_tlb[GCN_TLB_ENTRIES]; }
++#define g_tlb g_gcn_tlb
+ 
+ static void tlb_flush() {
+-    for (auto& e : g_tlb) e.store(0, std::memory_order_relaxed);
++    for (auto& e : g_tlb) e = 0;
+ }
+ 
+ void mmu_set_sdr1(uint32_t v) { g_sdr1 = v; tlb_flush(); }
+@@ -64,7 +67,7 @@ extern "C" uint32_t hle_mfsr(CPU*, uint32_t sr) { return g_sr[sr & 15]; }
+ static const uint32_t TLB_SETS = 64;
+ extern "C" void hle_tlbie(CPU*, uint32_t ea) {
+     for (uint32_t i = (ea >> 12) & (TLB_SETS - 1); i < TLB_ENTRIES; i += TLB_SETS)
+-        g_tlb[i].store(0, std::memory_order_relaxed);
++        g_tlb[i] = 0;
+ }
+ 
+ // The hashed page table lookup, as the 750 does it: primary hash, then secondary.
+@@ -226,9 +229,9 @@ static void deliver_dsi(uint32_t ea, uint32_t dsisr) {
+ 
+ extern "C" uint32_t vm_translate(uint32_t ea, int write) {
+     uint32_t pn = ea >> 12;
+-    std::atomic<uint64_t>& slot = g_tlb[pn & (TLB_ENTRIES - 1)];
++    volatile uint64_t& slot = g_tlb[pn & (TLB_ENTRIES - 1)];
+     for (int tries = 0; tries < 16; tries++) {
+-        uint64_t e = slot.load(std::memory_order_relaxed);
++        uint64_t e = slot;
+         if ((uint32_t)(e >> 32) == pn && (e & 1) && (!write || (e & 2))) return ((uint32_t)e & 0xFFFFF000u) | (ea & 0xFFF);
+         if (!g_sdr1) fatal("MMU: access to %08X with no page table", ea);
+         Pte p;
+@@ -244,7 +247,7 @@ extern "C" uint32_t vm_translate(uint32_t ea, int write) {
+         if (write) w1 |= 0x80;       // C
+         if (w1 != p.w1) mem_w32(p.addr + 4, w1);
+         uint64_t entry = ((uint64_t)pn << 32) | phys | 1 | ((wr_ok && (w1 & 0x80)) ? 2 : 0);
+-        slot.store(entry, std::memory_order_relaxed);
++        slot = entry;
+         return phys | (ea & 0xFFF);
+     }
+     fatal("MMU: the game's handler did not map %08X", ea);
+@@ -258,7 +261,7 @@ bool vm_peek32(uint32_t ea, uint32_t* out) {
+         return true;
+     }
+     uint32_t phys;
+-    const uint64_t e = g_tlb[(ea >> 12) & (TLB_ENTRIES - 1)].load(std::memory_order_relaxed);
++    const uint64_t e = g_tlb[(ea >> 12) & (TLB_ENTRIES - 1)];
+     if ((uint32_t)(e >> 32) == (ea >> 12) && (e & 1)) {
+         phys = ((uint32_t)e & 0xFFFFF000u) | (ea & 0xFFF);
+     } else {
+diff --git a/runtime/recomp.h b/runtime/recomp.h
+index 70414b6..c256ba6 100644
+--- a/runtime/recomp.h
++++ b/runtime/recomp.h
+@@ -126,12 +126,26 @@ extern GCN_LOCAL uint8_t* g_mem;             /* 1GB host reservation; guest addr
+    HOST_W is for a store: the page's Changed bit is what differs. */
+ uint32_t vm_translate(uint32_t ea, int write);
+ #define GCN_VM_LO 0x02000000u
++/* mmu.cpp's TLB, read here so that a page already mapped costs one load and a compare
++   rather than a call: page number in the high word; physical page, valid (1) and writable
++   (2) in the low word. Each entry is stored and loaded as one aligned 64-bit word, so a reader
++   sees one entry whole. A game that keeps hot data in paged memory went through the call, and its
++   loop, at every access. */
++#define GCN_TLB_ENTRIES 4096u
++extern GCN_LOCAL volatile uint64_t g_gcn_tlb[GCN_TLB_ENTRIES];
++static inline uint32_t gcn_vm_off(uint32_t a, int write) {
++    const uint64_t e = g_gcn_tlb[(a >> 12) & (GCN_TLB_ENTRIES - 1)];
++    const uint64_t want = write ? 3 : 1;
++    if (GCN_LIKELY((uint32_t)(e >> 32) == (a >> 12) && (e & want) == want))
++        return ((uint32_t)e & 0xFFFFF000u) | (a & 0xFFFu);
++    return vm_translate(a, write);
++}
+ static inline uint32_t guest_off(uint32_t a) {
+-    if (GCN_UNLIKELY(a - GCN_VM_LO < 0x80000000u - GCN_VM_LO)) return vm_translate(a, 0);
++    if (GCN_UNLIKELY(a - GCN_VM_LO < 0x80000000u - GCN_VM_LO)) return gcn_vm_off(a, 0);
+     return a & 0x3FFFFFFFu;
+ }
+ static inline uint32_t guest_off_w(uint32_t a) {
+-    if (GCN_UNLIKELY(a - GCN_VM_LO < 0x80000000u - GCN_VM_LO)) return vm_translate(a, 1);
++    if (GCN_UNLIKELY(a - GCN_VM_LO < 0x80000000u - GCN_VM_LO)) return gcn_vm_off(a, 1);
+     return a & 0x3FFFFFFFu;
+ }
+ /* Where guest memory is. Every guest load and store adds this to an offset, and as a
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index 4a91492..7645d76 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -21,6 +21,9 @@
+ #include <mutex>
+ #include <thread>
+ #include <unordered_map>
++#if defined(__x86_64__) || defined(_M_X64)
++#include <immintrin.h>
++#endif
+ #include <vector>
+ 
+ 
+@@ -42,6 +45,7 @@ struct HostThread {
+     std::mutex m;
+     std::condition_variable cv;
+     bool run = false;
++    std::atomic<bool> woken{false};  // run, readable without the lock (GCN_BATON_SPIN)
+     Binding* resume = nullptr;   // set by whoever wakes us
+     uint32_t start_ctx = 0;      // for fresh threads
+     bool retired = false;        // its guest thread is gone: exit when woken
+@@ -116,7 +120,9 @@ static void spawn(HostThread* h) {
+ // GCN_SWITCHLOG=1: how many times a frame the baton passed between host threads and how
+ // long each handoff took, from the wake to the woken thread running -- time the guest is
+ // stopped that neither the profile (CPU time) nor GCN_STALLS sees.
+-static const bool g_switchlog = getenv("GCN_SWITCHLOG") != nullptr;
++// Read on first use, not at static initialisation: a frontend may set the environment
++// from its arguments (the Switch's --env) after that.
++static bool switchlog() { static const bool on = getenv("GCN_SWITCHLOG") != nullptr; return on; }
+ static std::chrono::steady_clock::time_point g_switch_t0;
+ static uint64_t g_switches, g_switch_ns;
+ uint32_t gx_frames_submitted();
+@@ -132,16 +138,42 @@ static void switch_report() {
+ }
+ 
+ static void wake(HostThread* h, Binding* b) {
+-    if (g_switchlog) g_switch_t0 = std::chrono::steady_clock::now();
++    if (switchlog()) g_switch_t0 = std::chrono::steady_clock::now();
+     std::lock_guard<std::mutex> lk(h->m);
+     h->resume = b;
+     h->run = true;
++    h->woken.store(true, std::memory_order_release);
+     h->cv.notify_one();
+ }
+ 
++// GCN_BATON_SPIN=<microseconds> (default 0, off): a thread that has handed the baton on
++// spins that long for it to come back before sleeping on its condition variable. A
++// handoff to a sleeping thread costs a kernel wake and a reschedule on another core, and
++// a game that switches threads often (a sound thread run at every audio interrupt) pays
++// that on both legs of each round trip; the spin saves the return leg, on a core that
++// would otherwise be idle.
++static int baton_spin_us() {
++    static const int us = getenv("GCN_BATON_SPIN") ? atoi(getenv("GCN_BATON_SPIN")) : 0;
++    return us;
++}
++static inline void cpu_relax() {
++#if defined(__aarch64__)
++    __asm__ __volatile__("yield");
++#elif defined(__x86_64__) || defined(_M_X64)
++    _mm_pause();
++#endif
++}
++
+ // Block the current host thread until someone hands us the baton. Returns the
+ // binding we should resume at (or nullptr for a fresh start).
+ static Binding* wait_for_baton(HostThread* self) {
++    if (const int us = baton_spin_us()) {
++        const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
++        for (int i = 0; !self->woken.load(std::memory_order_acquire); i++) {
++            cpu_relax();
++            if ((i & 63) == 63 && std::chrono::steady_clock::now() >= until) break;
++        }
++    }
+     std::unique_lock<std::mutex> lk(self->m);
+     self->cv.wait(lk, [&] { return self->run || g_quit.load() || self->retired; });
+     if (g_quit || self->retired) { lk.unlock(); plat_thread_exit(); }
+@@ -162,11 +194,12 @@ static Binding* wait_for_baton(HostThread* self) {
+     {
+         std::lock_guard<std::mutex> lk(self->m);
+         self->run = false;
++        self->woken.store(false, std::memory_order_relaxed);
+         self->resume = nullptr;
+     }
+     wake(target, b);
+     Binding* mine = wait_for_baton(self);
+-    if (g_switchlog) {
++    if (switchlog()) {
+         g_switches++;
+         g_switch_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - g_switch_t0).count();
+         switch_report();
 -- 
 2.56.1.windows.1
 
