@@ -10,3 +10,4 @@
 80323EA4 OSResetSystem
 80325448 SelectThreadToRun
 8031B110 PPCHalt
+80319730 sqrtf

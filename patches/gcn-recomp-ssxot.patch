@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/15] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/16] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/15] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/16] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/15] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/16] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/15] Switch: fix the first hardware boot
+Subject: [PATCH 04/16] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/15] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/16] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/15] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/16] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/15] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/16] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/15] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/16] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/15] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/16] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/15] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/16] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/15] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/16] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/15] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/16] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/15] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/16] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/15] CR fields and XER[SO] in locals
+Subject: [PATCH 14/16] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/15] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/16] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3813,6 +3813,260 @@ index 0dd6d2e..c99ea2c 100644
                               -Wno-parentheses-equality -ffp-contract=off)
        # devkitPro's Switch platform turns position-independent code on for everything, which
        # is -fPIC: each global the guest's code reads (the memory base, the clock, the gather
+-- 
+2.56.1.windows.1
+
+
+From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sat, 12 Dec 2026 15:49:39 +0100
+Subject: [PATCH 16/16] CTR in a local, "try" HLE replacements with a native
+ sqrtf, lock-free idle event poll
+
+- recomp.py: the count register is kept in a C local like the GPRs; a counted loop
+  (bdnz) loaded and stored it every round.
+- hle.txt: "<name> try" replaces a function with hle_try_<name>, which may decline a
+  call; the guest's own body (orig_<name>) runs that one.
+- hle_libm.cpp: hle_try_sqrtf, for MSL's bit-at-a-time software sqrtf. It leaves the
+  result and every scratch register and stack word as the guest does (checked for every
+  positive finite single), counts the guest's back-edges, and declines a call during
+  which the guest would have polled for an interrupt, so a replay stays word-for-word
+  identical.
+- events_run_due: return before taking the lock when nothing is due.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ recomp/recomp.py     |  34 +++++++++++--
+ runtime/cpu.cpp      |   4 ++
+ runtime/hle_libm.cpp | 117 +++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 151 insertions(+), 4 deletions(-)
+ create mode 100644 runtime/hle_libm.cpp
+
+diff --git a/recomp/recomp.py b/recomp/recomp.py
+index e47b186..af97948 100644
+--- a/recomp/recomp.py
++++ b/recomp/recomp.py
+@@ -317,6 +317,7 @@ def localize(lines, addr=0):
+     floc = FLOCALS and not any(re.search(r'c->(f|ps1)\[[^0-9]', ln) for ln in lines)
+     crloc = CRLOCALS and not any(re.search(r'c->cr\[[^0-9]', ln) for ln in lines)
+     crused, crwritten = set(), set()
++    ctr_used = ctr_written = False
+     out, used, written = [], set(), set()
+     fused, fwritten, pused, pwritten = set(), set(), set(), set()
+     for ln in lines:
+@@ -338,6 +339,12 @@ def localize(lines, addr=0):
+         new = _reg.sub(lambda m: 'r' + m.group(1), ln)
+         if crloc:
+             new = _cr_local(new, crused, crwritten)
++        # CTR too: a counted loop (bdnz) loaded and stored it at every round.
++        if 'c->ctr' in new:
++            new = new.replace('c->ctr', 'ctr')
++            ctr_used = True
++            if re.search(r'\bctr\s*(=(?!=)|--|\+\+|[-+]=)', new) or re.search(r'(--|\+\+)ctr\b', new):
++                ctr_written = True
+         used.update(int(m) for m in re.findall(r'\br(\d+)\b', new))
+         written.update(int(m) for m in _assign.findall(new))
+         if floc:
+@@ -370,6 +377,11 @@ def localize(lines, addr=0):
+         decl += ('' if decl else '\t') + ' double ' + ', '.join(f'p{n} = c->ps1[{n}]' for n in pused) + ';'
+     flush += ''.join(f' c->f[{n}] = f{n};' for n in fwritten) + ''.join(f' c->ps1[{n}] = p{n};' for n in pwritten)
+     reload += ''.join(f' f{n} = c->f[{n}];' for n in fused) + ''.join(f' p{n} = c->ps1[{n}];' for n in pused)
++    if ctr_used:
++        decl += ('' if decl else '\t') + ' uint32_t ctr = c->ctr;'
++        if ctr_written:
++            flush += ' c->ctr = ctr;'
++        reload += ' ctr = c->ctr;'
+     xso_used = crloc and any('xso' in ln for ln in out) or bool(crused)
+     if crloc and (crused or xso_used):
+         # GET_CR and friends name every field: declare all eight (unused ones fold away).
+@@ -439,7 +451,15 @@ def main():
+     if opts.get('fprf') == 'off':
+         ppc.set_fprf(False)
+     names = load_kv(os.path.join(tables, 'names.txt'))
+-    hle = load_list(os.path.join(tables, 'hle.txt'))
++    # hle.txt: a function per line whose body is replaced by the runtime's hle_<name>. A name
++    # followed by "try" is replaced by hle_try_<name> instead, which returns false for a
++    # call it leaves to the guest's own code (kept as orig_<name>).
++    hle, hle_try = set(), set()
++    for ent in load_list(os.path.join(tables, 'hle.txt')):
++        parts = ent.split()
++        if len(parts) > 1 and parts[1] == 'try':
++            hle_try.add(parts[0])
++        hle.add(parts[0])
+ 
+     funcs = []
+     for s in syms:
+@@ -534,7 +554,7 @@ def main():
+ 
+     for f in funcs:
+         if f.name in hle:
+-            f.hle = True
++            f.hle = 'try' if f.name in hle_try else True
+         # The SDK's module linker, when there are modules: the runtime is told where each
+         # section went (runtime/rels.cpp) after a link and before an unlink.
+         f.rel_hook = None
+@@ -725,7 +745,10 @@ def main():
+             if f.hle:
+                 body_name = f'orig_{f.name}'
+                 header.append(f'void {body_name}(CPU* c); /* original body of {f.name} */')
+-                header.append(f'void hle_{f.name}(CPU* c);')
++                if f.hle == 'try':
++                    header.append(f'int hle_try_{f.name}(CPU* c);')
++                else:
++                    header.append(f'void hle_{f.name}(CPU* c);')
+             out.append(f'/* {f.name}  size 0x{f.size:X} */')
+             if multi:
+                 out.append(f'static void body_{f.addr:08X}(CPU* c, uint32_t entry) {{')
+@@ -769,7 +792,10 @@ def main():
+                     n = body_name if e == f.addr else cname(e)
+                     out.append(f'void {n}(CPU* c) {{ body_{f.addr:08X}(c, 0x{e:08X}u); }}')
+             if f.hle:
+-                out.append(f'void {cname(f.addr)}(CPU* c) {{ hle_{f.name}(c); }}')
++                if f.hle == 'try':
++                    out.append(f'void {cname(f.addr)}(CPU* c) {{ if (!hle_try_{f.name}(c)) {body_name}(c); }}')
++                else:
++                    out.append(f'void {cname(f.addr)}(CPU* c) {{ hle_{f.name}(c); }}')
+             if f.rel_hook:
+                 out.append(f'void {cname(f.addr)}(CPU* c) {{ {f.rel_hook} }}')
+             out.append('')
+diff --git a/runtime/cpu.cpp b/runtime/cpu.cpp
+index d068172..d3a1470 100644
+--- a/runtime/cpu.cpp
++++ b/runtime/cpu.cpp
+@@ -586,6 +586,10 @@ void event_schedule_in(uint64_t delta, EventFn fn) { event_schedule(now_ticks()
+ 
+ void events_run_due() {
+     uint64_t now = now_ticks();
++    // Nothing due: skip the lock. The game polls at every OSRestoreInterrupts, thousands
++    // of times a frame, and the lock (and the empty function object it moved out) was
++    // most of the poll. g_next_event_at is the queue's earliest, kept under the lock.
++    if (g_next_event_at.load(std::memory_order_acquire) > now) return;
+     for (;;) {
+         EventFn fn;
+         {
+diff --git a/runtime/hle_libm.cpp b/runtime/hle_libm.cpp
+new file mode 100644
+index 0000000..6191c28
+--- /dev/null
++++ b/runtime/hle_libm.cpp
+@@ -0,0 +1,117 @@
++// Native replacements for routines of the SDK's C library (MSL) that a game may list in
++// its hle.txt by name. Each leaves the machine exactly as the guest's routine would: the
++// result bit for bit, including at the edges (signed zeros, infinities, NaNs), and the
++// registers and stack words it uses for scratch too. Those are dead to the game by its
++// ABI, but an interrupt after the call saves them into a thread's context in RAM, and a
++// run with the replacement can then be compared with one without, word for word
++// (GCN_RAMHASH).
++//
++// Each is a "try" replacement (hle.txt: "<name> try"): it declines a call during which the
++// guest's own code would have polled for an interrupt (its loops count back-edges, which
++// drive the virtual clock), and the guest's code runs that one. Otherwise an interrupt
++// would land at a different point, and a replay drift from there.
++
++#include "runtime.h"
++
++#include <cmath>
++#include <cstring>
++
++// A field of CR as the guest's compare writes it: LT 8, GT 4, EQ 2, with XER[SO].
++static uint8_t cr_field(int32_t a, int32_t b, CPU* c) {
++    return (uint8_t)((a < b ? 8 : a > b ? 4 : 2) | c->xer_so);
++}
++
++// sqrtf: MSL computes it in software, by the restoring method a bit at a time, in an
++// integer loop of 25 rounds (24 back-edges; a denormal adds one more loop normalising its
++// mantissa, a back-edge per shift after the first). Here the same root comes from the
++// host's square root, corrected to the integer floor. With m the normalised 24-bit
++// mantissa (doubled for an odd exponent, then doubled again) and q = floor(sqrt(m << 24)),
++// the guest leaves r7 = 2q, r8 = q rounded up to even when the remainder (m << 24) - q*q
++// is not zero, r10 = 0, r11 = r8/2 + 0x3F000000, r9 the result's exponent field, r0 the
++// result's bits, and cr0 from the remainder (positive or zero). Each of these was checked
++// against the guest's instructions for every positive finite single.
++//
++// An infinity or NaN returns x*x+x, a zero of either sign returns as it came, a negative
++// returns (x-x)/(x-x): written as the guest writes them, rather than left to the host,
++// whose NaNs may differ in sign.
++extern "C" int hle_try_sqrtf(CPU* c) {
++    const float x = (float)c->f[1].d;
++    uint32_t bits;
++    memcpy(&bits, &x, 4);
++    const uint32_t sp = c->r[1];
++    uint32_t edges = 0;
++    int32_t e = (int32_t)(bits >> 23);
++    uint32_t m = bits & 0x7FFFFFu;
++    const bool positive_finite =
++        !(bits & 0x80000000u) && (bits & 0x7F800000u) != 0x7F800000u && (bits & 0x7FFFFFFFu) != 0;
++    if (positive_finite) {
++        edges = 24;
++        if (e == 0) {
++            uint32_t shifts = 0;
++            while (!(m & 0x800000u)) { m <<= 1; shifts++; }
++            if (shifts > 1) edges += shifts - 1;
++            e = 1 - (int32_t)shifts;
++            m &= 0x7FFFFFu;
++        }
++        if (g_vcount + edges >= g_vlimit) return 0;  // the guest would poll inside
++    }
++
++    // The guest's frame: its back chain, and the single it works on (the result, at the end).
++    mem_w32(sp - 16, sp);
++    mem_w32(sp - 8, bits);
++    c->r[10] = bits;
++    c->r[11] = bits;
++    c->r[9] = bits & 0x7F800000u;
++    c->r[0] = 0x7F800000u;
++    c->cr[0] = cr_field((int32_t)c->r[9], (int32_t)c->r[0], c);
++    c->f[0].d = c->f[1].d;  // fmr f0,f1: the first half only
++
++    if ((bits & 0x7F800000u) == 0x7F800000u) {  // infinity or NaN
++        const double r = (double)(float)std::fma(c->f[1].d, c->f[1].d, c->f[1].d);
++        c->f[1].d = r;
++        c->ps1[1] = r;
++        return 1;
++    }
++    c->cr[7] = cr_field((int32_t)bits, 0, c);
++    if (!positive_finite) {
++        c->r[0] = bits & 0x7FFFFFFFu;
++        c->cr[0] = cr_field((int32_t)c->r[0], 0, c);
++        if (c->r[0] == 0) return 1;  // a zero: f1 as it came
++        const double z = (double)(float)(c->f[1].d - c->f[1].d);
++        const double r = (double)(float)(z / z);
++        c->f[1].d = r;
++        c->ps1[1] = r;
++        return 1;
++    }
++
++    m |= 0x800000u;
++    e -= 127;
++    if (e & 1) m <<= 1;
++    e >>= 1;
++    m <<= 1;
++    const uint64_t big = (uint64_t)m << 24;
++    uint64_t q = (uint64_t)std::sqrt((double)big);
++    while (q * q > big) q--;
++    while ((q + 1) * (q + 1) <= big) q++;
++    const uint64_t rem = big - q * q;
++    uint32_t r8 = (uint32_t)q;
++    c->r[7] = r8 << 1;
++    if (rem) r8 += r8 & 1;
++    c->r[8] = r8;
++    c->r[10] = 0;
++    c->r[9] = ((uint32_t)e << 23) & 0xFF800000u;
++    c->r[11] = (uint32_t)((int32_t)r8 >> 1) + 0x3F000000u;
++    c->r[0] = c->r[11] + c->r[9];
++    c->xer_ca = 0;
++    c->cr[0] = cr_field(rem ? 1 : 0, 0, c);
++    mem_w32(sp - 8, c->r[0]);
++
++    float s;
++    memcpy(&s, &c->r[0], 4);
++    // lfs f0 (both halves), then fmr f1,f0 (the first half only: f1's second is the caller's).
++    c->f[0].d = (double)s;
++    c->ps1[0] = (double)s;
++    c->f[1].d = (double)s;
++    g_vcount += edges;
++    return 1;
++}
 -- 
 2.56.1.windows.1
 
