@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/10] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/11] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/10] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/11] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/10] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/11] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/10] Switch: fix the first hardware boot
+Subject: [PATCH 04/11] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/10] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/11] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/10] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/11] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/10] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/11] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/10] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/11] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/10] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/11] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/10] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/11] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2848,6 +2848,348 @@ index 727655a..6a5ca5c 100644
 +}
  static inline double LDF32(uint32_t a) {
      uint32_t v = LD32(a); float f; memcpy(&f, &v, 4); return (double)f;
+ }
+-- 
+2.56.1.windows.1
+
+
+From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sat, 12 Dec 2026 02:36:00 +0100
+Subject: [PATCH 11/11] Guest GPRs in C locals; hidden globals and PIE on
+ Switch
+
+recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
+reports registers changed behind a function's back; GCN_RECOMP_LOCALS_RANGE bisects).
+They are written back before calls, returns, interrupt and idle checks and lines that
+work on the struct, and reloaded after. An access off the fast RAM path can run guest
+code (a page fault takes the game's handler on this CPU), so in generated code it
+writes back r1 and the callee-saved registers first (GCN_FLUSH_E); stack and small-data
+accesses can never fault and skip it.
+
+The Switch build's hot globals are hidden and game_recomp is built -fPIE, so global
+accesses skip the GOT. fatal() on Switch leaves through the platform exit rather than
+abort(), which left threads running in an unmapped module and took the console down.
+GCN_RAMDUMP=<poll>:<file> writes all of RAM at a poll, to diff two runs.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ CMakeLists.txt        |   9 ++++
+ recomp/recomp.py      | 122 +++++++++++++++++++++++++++++++++++++++++-
+ runtime/cpu.cpp       |  14 +++++
+ runtime/input_log.cpp |  11 ++++
+ runtime/recomp.h      |  52 ++++++++++++++++--
+ 5 files changed, 201 insertions(+), 7 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 5776657..0dd6d2e 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -378,6 +378,15 @@ function(gcn_add_game)
+       # assume it never happens.
+       target_compile_options(game_recomp PRIVATE -O2 -fno-strict-aliasing -fwrapv -Wno-unused-label -Wno-unused-variable
+                              -Wno-parentheses-equality -ffp-contract=off)
++      # devkitPro's Switch platform turns position-independent code on for everything, which
++      # is -fPIC: each global the guest's code reads (the memory base, the clock, the gather
++      # pipe) is then loaded through the GOT first, an extra dependent load on almost every
++      # instruction's path. A homebrew is one executable, linked -fPIE: compiled the same
++      # way, those globals are a direct PC-relative reach.
++      if(NINTENDO_SWITCH)
++        set_target_properties(game_recomp PROPERTIES POSITION_INDEPENDENT_CODE OFF)
++        target_compile_options(game_recomp PRIVATE -fPIE)
++      endif()
+       # Line tables only, where the build has debug info at all: a crash's frames still
+       # resolve to a line (addr2line, a symbolized backtrace), and nobody reads a
+       # recompiled function's locals. Full debug info took about 15% longer to compile and
+diff --git a/recomp/recomp.py b/recomp/recomp.py
+index de70868..852a87e 100644
+--- a/recomp/recomp.py
++++ b/recomp/recomp.py
+@@ -8,6 +8,7 @@ patches.txt, special_calls.txt, idle.txt and steps.txt (any may be absent).
+ """
+ import collections
+ import os
++import re
+ import struct
+ import sys
+ 
+@@ -189,6 +190,103 @@ def translate_reloc(pc, i, reloc):
+     return code
+ 
+ 
++# Guest registers as C locals. Every recompiled function reads and writes the guest's GPRs
++# in the CPU struct, and since a guest store goes through a byte pointer the compiler must
++# assume it may have changed the struct: each register was reloaded after every store and
++# none ever stayed in a host register, even through a tight loop. Here a function's GPRs
++# are locals (r0..r31), loaded at entry and written back only where something outside the
++# function can see the struct: before a return, around any call that is given c (a guest
++# call, an HLE helper, the interrupt poll), and reloaded after it. A line holding such a
++# call runs on the struct as before, fenced by a write-back and a reload; other lines use
++# the locals. The FPRs, CR and XER stay in the struct. GCN_RECOMP_LOCALS=0 turns it off.
++LOCALS = os.environ.get('GCN_RECOMP_LOCALS', '1') != '0'
++# GCN_RECOMP_LOCALS=check: each function also keeps what the struct held at its last sync
++# and, at each write-back, reports a register the struct changed behind its back
++# (gcn_locals_changed): something reached the registers without being given c.
++LOCALS_CHECK = os.environ.get('GCN_RECOMP_LOCALS') == 'check'
++# GCN_RECOMP_LOCALS_RANGE=<lo>-<hi> (hex): only functions in [lo, hi), for bisecting.
++_lr = os.environ.get('GCN_RECOMP_LOCALS_RANGE')
++LOCALS_RANGE = tuple(int(x, 16) for x in _lr.split('-')) if _lr else None
++# Helpers given c that read or write none of the GPRs (only the FPSCR, the GQRs, FPRs).
++NO_SYNC = {'FPSCR_READ', 'FCTIW', 'psq_load', 'psq_store', 'hle_set_fpscr', 'ENTER'}
++_call_c = re.compile(r'\b([A-Za-z_]\w*)\s*\(\s*c\s*[,)]')
++_reg = re.compile(r'c->r\[(\d+)\]')
++_assign = re.compile(r'\br(\d+)\s*=(?!=)')
++
++
++_MEMOPS = r'(LD8|LD16|LDS16|LD32|LD64|LDF32|ST8|ST16|ST32|ST64|STF32)'
++_SAFE_BASE = r'(?:r1|r2|r13)'
++_mem_direct = re.compile(_MEMOPS + r'\((\(' + _SAFE_BASE + r' \+ \(uint32_t\)-?\d+\)|' + _SAFE_BASE + r')(?=[,)])')
++_ea_safe = re.compile(r'uint32_t ea = (?:\(' + _SAFE_BASE + r' \+ \(uint32_t\)-?\d+\)|' + _SAFE_BASE + r');')
++_mem_ea = re.compile(_MEMOPS + r'\((?=ea\b)')
++
++
++def _ram_only(ln):
++    ln = _mem_direct.sub(lambda m: f'({m.group(1)})({m.group(2)}', ln)
++    if _ea_safe.search(ln):
++        ln = _mem_ea.sub(lambda m: f'({m.group(1)})(', ln)
++    return ln
++
++
++def localize(lines, addr=0):
++    """Rewrite one function's body lines (between its opening and closing brace) to keep
++    the GPRs in locals. Returns (declarations, new lines, the flush and reload macros)."""
++    if not LOCALS:
++        return None
++    if LOCALS_RANGE and not (LOCALS_RANGE[0] <= addr < LOCALS_RANGE[1]):
++        return None
++    if any(re.search(r'c->r\[[^0-9]', ln) for ln in lines):
++        return None  # a register indexed by a variable: leave the function as it was
++    out, used, written = [], set(), set()
++    for ln in lines:
++        calls = [m.group(1) for m in _call_c.finditer(ln) if m.group(1) not in NO_SYNC]
++        if calls:
++            # Runs on the struct: written back before, reloaded after. Its own RET and
++            # IRQ_CHECK see the struct current, as before.
++            head, sep, code = ln.partition('*/')
++            if not sep:
++                head, code = '', ln
++            else:
++                head += sep
++            out.append(f'{head} GCN_FLUSH(); {code.strip()} GCN_RELOAD();')
++            continue
++        new = _reg.sub(lambda m: 'r' + m.group(1), ln)
++        used.update(int(m) for m in re.findall(r'\br(\d+)\b', new))
++        written.update(int(m) for m in _assign.findall(new))
++        new = new.replace('IRQ_CHECK();', 'IRQ_CHECK_L();').replace('IDLE_CHECK();', 'IDLE_CHECK_L();')
++        new = new.replace('RET();', '{ GCN_FLUSH(); RET(); }')
++        out.append(new)
++    # Registers the fenced lines read or write through the struct are reloaded and written
++    # back like the rest, so the locals stay the one copy outside those lines.
++    used = sorted(used)
++    written = sorted(r for r in written if r in used)
++    decl = '\tuint32_t ' + ', '.join(f'r{n} = c->r[{n}]' for n in used) + ';' if used else ''
++    flush = ' '.join(f'c->r[{n}] = r{n};' for n in written)
++    reload = ' '.join(f'r{n} = c->r[{n}];' for n in used)
++    if LOCALS_CHECK and used:
++        decl += ' uint32_t ' + ', '.join(f's{n} = r{n}' for n in used) + ';'
++        flush = (' '.join(f'if (c->r[{n}] != s{n}) gcn_locals_changed(0x{addr:08X}u, {n}, s{n}, c->r[{n}]);'
++                          for n in used)
++                 + ' ' + flush + ' ' + ' '.join(f's{n} = c->r[{n}];' for n in used))
++        reload += ' ' + ' '.join(f's{n} = r{n};' for n in used)
++    # The expression form, for the rare path of a memory access (recomp.h, GCN_FLUSH_E):
++    # the stack pointer and the callee-saved registers. Guest code run from there (a fault
++    # handler) places its frame by r1 and may switch threads, saving this one's registers
++    # in its context; the volatile ones it may save stale, which nothing reads back, as
++    # this function goes on with its locals after. Every written register at every access
++    # made the code nearly twice the size, too big to start on the Switch.
++    _fe = [n for n in written if n == 1 or n >= 14]
++    flush_e = '(' + ''.join(f'c->r[{n}] = r{n}, ' for n in _fe) + '(void)0)'
++    # Accesses through the stack pointer or the small-data bases are always to main RAM
++    # through the BATs, never a fault: they skip the macro (a parenthesised name is not a
++    # macro call) and so its rare path.
++    out = [_ram_only(ln) for ln in out]
++    macros = (f'#define GCN_FLUSH() do {{ {flush} }} while (0)',
++              f'#define GCN_RELOAD() do {{ {reload} }} while (0)',
++              f'#undef GCN_FLUSH_E' + chr(10) + f'#define GCN_FLUSH_E() {flush_e}')
++    return decl, out, macros
++
++
+ def main():
+     dol_path, sym_path, outdir, tables = sys.argv[1:5]
+     dol = Dol(dol_path)
+@@ -481,7 +579,7 @@ def main():
+     files = []
+     for k in range(0, len(funcs), FUNCS_PER_FILE):
+         chunk = funcs[k:k + FUNCS_PER_FILE]
+-        out = ['#include "recomp_funcs.h"', '#include <setjmp.h>', '']
++        out = ['#define GCN_RECOMP_GEN', '#include "recomp_funcs.h"', '#include <setjmp.h>', '']
+         for f in chunk:
+             multi = len(f.entries) > 1
+             body_name = cname(f.addr)
+@@ -504,8 +602,28 @@ def main():
+             else:
+                 out.append(f'void {body_name}(CPU* c) {{')
+                 out.append(f'\tENTER(0x{f.addr:08X}u);')
++            start = len(out)
+             emit_body(f, out)
+-            out.append('}')
++            loc = localize(out[start:], f.addr)
++            if loc:
++                decl, body, (flush, reload, flush_e) = loc
++                # The signature line, then ENTER (and for several entries the entry switch:
++                # its opening, a case per entry, its close). The locals are declared right
++                # after the signature, and the function's two macros just before it.
++                sig = start - (4 + len(f.entries) if multi else 2)
++                out[start:] = body
++                if decl:
++                    out.insert(sig + 1, decl)
++                out.insert(sig, flush_e)
++                out.insert(sig, reload)
++                out.insert(sig, flush)
++                out.append('}')
++                out.append('#undef GCN_FLUSH')
++                out.append('#undef GCN_RELOAD')
++                out.append('#undef GCN_FLUSH_E')
++                out.append('#define GCN_FLUSH_E() ((void)0)')
++            else:
++                out.append('}')
+             if multi:
+                 for e in f.entries:
+                     n = body_name if e == f.addr else cname(e)
+diff --git a/runtime/cpu.cpp b/runtime/cpu.cpp
+index 2413257..d068172 100644
+--- a/runtime/cpu.cpp
++++ b/runtime/cpu.cpp
+@@ -70,7 +70,14 @@ void fatal(const char* fmt, ...) {
+     }
+     plat_backtrace_print();
+     fflush(stderr);
++#if defined(__SWITCH__)
++    // abort() leaves the process with its other threads still running in a module the
++    // homebrew loader is about to unmap, which has taken the whole console down; the
++    // platform's exit stops them first.
++    plat_exit_now(134);
++#else
+     abort();
++#endif
+ }
+ 
+ // ---------------------------------------------------------------------------
+@@ -593,3 +600,10 @@ void events_run_due() {
+         fn();
+     }
+ }
++
++// GCN_RECOMP_LOCALS=check builds (recomp.py, localize): a function found the CPU struct's
++// copy of a register changed since its last sync, by something it did not give c to.
++extern "C" void gcn_locals_changed(uint32_t fn, int reg, uint32_t was, uint32_t now) {
++    static int shown;
++    if (shown++ < 40) fprintf(stderr, "[locals] fn %08X r%d changed behind it: %08X -> %08X\n", fn, reg, was, now);
++}
+diff --git a/runtime/input_log.cpp b/runtime/input_log.cpp
+index 177a8a2..0bd2843 100644
+--- a/runtime/input_log.cpp
++++ b/runtime/input_log.cpp
+@@ -386,6 +386,17 @@ bool input_pad_poll(int chan, PadState& s) {
+         for (size_t i = 0; i < RAM_SIZE / 8; i++) h = (h ^ p[i]) * 1099511628211ull;
+         fprintf(stderr, "[ramhash] poll %u frame %u %016llx\n", g_poll_seq, gx_frames_submitted(), (unsigned long long)h);
+     }
++    // GCN_RAMDUMP=<poll>:<file>: all of RAM at that poll, to diff two runs whose hashes part.
++    static const char* ramdump = getenv("GCN_RAMDUMP");
++    if (ramdump && g_poll_seq == (uint32_t)atoi(ramdump)) {
++        extern uint8_t* g_mem;
++        if (const char* colon = strchr(ramdump, ':'))
++            if (FILE* f = fopen(colon + 1, "wb")) {
++                fwrite(g_mem, 1, RAM_SIZE, f);
++                fclose(f);
++                fprintf(stderr, "[ramdump] poll %u to %s\n", g_poll_seq, colon + 1);
++            }
++    }
+     g_poll_seq++;
+     return replayed;
+ }
+diff --git a/runtime/recomp.h b/runtime/recomp.h
+index 6a5ca5c..70414b6 100644
+--- a/runtime/recomp.h
++++ b/runtime/recomp.h
+@@ -110,7 +110,16 @@ double gcn_step_damp(uint32_t pc, double p, double x, double k, double b);
+ #define MSR_EE 0x8000u
+ 
+ /* ---- memory ---- */
+-extern uint8_t* g_mem;             /* 1GB host reservation; guest addr & 0x3FFFFFFF */
++/* The globals every guest instruction's path touches (the memory base, the clock, the
++   gather pipe). On the Switch, built position-independent, a global declared plainly is
++   reached through the GOT: its address loaded first, then the value. Declared hidden, the
++   compiler knows it is in this executable and reaches it directly, one load fewer. */
++#if defined(__SWITCH__)
++#define GCN_LOCAL __attribute__((visibility("hidden")))
++#else
++#define GCN_LOCAL
++#endif
++extern GCN_LOCAL uint8_t* g_mem;             /* 1GB host reservation; guest addr & 0x3FFFFFFF */
+ /* The BATs cover 0x80000000 and 0xC0000000; 0x02000000-0x7FFFFFFF is reachable only
+    through a page table the game set up, and goes through runtime/mmu.cpp. Below that is
+    physical RAM, which the runtime's own DMA and the page table walk address directly.
+@@ -209,8 +218,8 @@ GCN_FAST uint64_t LD64(uint32_t a) {
+    A 32-bit store to the pipe's own address appends to the line buffer here, and a full
+    line goes to gp_flush_line(), exactly as gp_write32 does it; mirrors of the address and
+    call-tracing builds (which probe each word) keep the general path. */
+-extern uint8_t g_gp_buf[64];
+-extern uint32_t g_gp_len;
++extern GCN_LOCAL uint8_t g_gp_buf[64];
++extern GCN_LOCAL uint32_t g_gp_len;
+ void gp_flush_line(void);
+ static inline int gp_store32(uint32_t a, uint32_t v) {
+ #ifndef GCN_CALL_TRACE
+@@ -450,14 +459,47 @@ jmp_buf* hle_context_jmpbuf(CPU* c);
+    -- retrace, DVD completion, decrementer -- land on the same instructions. g_vlimit is the
+    count at which the next event is due (or 0 when the runtime wants attention), so the
+    hot path is one increment and one compare. See clock_* in cpu.cpp. */
+-extern volatile uint64_t g_vcount;
+-extern volatile uint64_t g_vlimit;
++extern GCN_LOCAL volatile uint64_t g_vcount;
++extern GCN_LOCAL volatile uint64_t g_vlimit;
+ void irq_poll(CPU* c);
+ #define IRQ_CHECK() do { if (UNLIKELY(++g_vcount >= g_vlimit)) irq_poll(c); } while (0)
+ /* The OS idle spin (tables/idle.txt): nothing will change until the next event, so the
+    runtime may skip guest time forward to it, and sleep the host meanwhile. */
+ void idle_hint(CPU* c);
+ #define IDLE_CHECK() idle_hint(c)
++void gcn_locals_changed(uint32_t fn, int reg, uint32_t was, uint32_t now);
++/* The same in a function that keeps the GPRs in locals (recomp.py, localize): the locals
++   are written back before the runtime can look at the guest (an interrupt, the idle wait)
++   and reloaded after, on the rare path only. */
++#define IRQ_CHECK_L() do { if (UNLIKELY(++g_vcount >= g_vlimit)) { GCN_FLUSH(); irq_poll(c); GCN_RELOAD(); } } while (0)
++#define IDLE_CHECK_L() do { GCN_FLUSH(); idle_hint(c); GCN_RELOAD(); } while (0)
++
++/* Generated code only (recomp.py defines GCN_RECOMP_GEN before including this). An access
++   off the fast RAM path can run guest code: a page the MMU has no entry for takes the
++   game's own DSI handler, on this CPU, and an MMIO register can raise an interrupt. That
++   code sees the GPRs in the struct, the stack pointer above all: a function keeping them
++   in locals must have written them back first, or the handler builds its frame on top of
++   the live one. So every access goes through the fast test here, and on the rare path
++   GCN_FLUSH_E(): nothing by default, the stack pointer in a function that keeps it in a
++   local (the handler saves and restores the other registers itself). */
++#ifdef GCN_RECOMP_GEN
++#define GCN_FLUSH_E() ((void)0)
++#define GCN_LD_L(fn, a) (LIKELY(GCN_RAM_VIEW(a)) ? fn(a) : (GCN_FLUSH_E(), fn(a)))
++#define GCN_ST_L(fn, a, v) (LIKELY(GCN_RAM_VIEW(a)) ? fn(a, v) : (GCN_FLUSH_E(), fn(a, v)))
++#define LD8(a) GCN_LD_L(LD8, a)
++#define LD16(a) GCN_LD_L(LD16, a)
++#define LDS16(a) GCN_LD_L(LDS16, a)
++#define LD32(a) GCN_LD_L(LD32, a)
++#define LD64(a) GCN_LD_L(LD64, a)
++#define LDF32(a) GCN_LD_L(LDF32, a)
++#define ST8(a, v) GCN_ST_L(ST8, a, v)
++#define ST16(a, v) GCN_ST_L(ST16, a, v)
++#define ST32(a, v) GCN_ST_L(ST32, a, v)
++#define ST64(a, v) GCN_ST_L(ST64, a, v)
++#define STF32(a, v) GCN_ST_L(STF32, a, v)
++#define psq_load(cc, ea, r, w, q) (LIKELY(GCN_RAM_VIEW(ea)) ? psq_load(cc, ea, r, w, q) : (GCN_FLUSH_E(), psq_load(cc, ea, r, w, q)))
++#define psq_store(cc, ea, r, w, q) (LIKELY(GCN_RAM_VIEW(ea)) ? psq_store(cc, ea, r, w, q) : (GCN_FLUSH_E(), psq_store(cc, ea, r, w, q)))
++#endif
+ 
+ #ifdef __cplusplus
  }
 -- 
 2.56.1.windows.1
