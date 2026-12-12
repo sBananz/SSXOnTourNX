@@ -23,8 +23,19 @@ JOBS="${SWITCH_JOBS:-$(nproc)}"
 ISO_DIR="$(cd "$(dirname "$ISO")" && pwd)"
 ISO_NAME="$(basename "$ISO")"
 
+# SWITCH_CLANG=1: compile the generated code with Clang 16 (installed in the container),
+# through tools/clang_cc.sh; SWITCH_CLANG=0 goes back to GCC for it. Measured: the race ran
+# 6% slower than with GCC 15 (15.65 against 16.67 fps), though Clang spilled less.
+CLANG_SETUP=''
+case "${SWITCH_CLANG:-}" in
+  1) CLANG_SETUP='command -v clang-16 >/dev/null || { apt-get update -qq && apt-get install -y -qq clang-16 >/dev/null; }
+'
+     SWITCH_CMAKE_ARGS="${SWITCH_CMAKE_ARGS:-} -DGCN_RECOMP_C_LAUNCHER=/src/tools/clang_cc.sh" ;;
+  0) SWITCH_CMAKE_ARGS="${SWITCH_CMAKE_ARGS:-} -DGCN_RECOMP_C_LAUNCHER=" ;;
+esac
+
 INNER='set -e
-cmake -S /src -B /src/build-switch -G Ninja \
+'"$CLANG_SETUP"'cmake -S /src -B /src/build-switch -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DCMAKE_BUILD_TYPE=Release \
   "-DGAME_ISO=/iso/'"$ISO_NAME"'" '"${SWITCH_CMAKE_ARGS:-}"'
 ninja -C /src/build-switch -j '"$JOBS"' ssxot_nro'
