@@ -19,9 +19,6 @@ gcn_add_game(
   SYMBOLS ${CMAKE_SOURCE_DIR}/analysis/symbols.txt
   TABLES ${CMAKE_SOURCE_DIR}/recomp
   FPS 30
-  # Its draw-sync token reads see a GPU a frame behind: without it the thread that reads
-  # them waited for the front end every frame (about 3 ms on the Switch).
-  DRAW_SYNC_LAG
   # Nintendo's labels, not the GameCube's positions: the Switch's A is the pad's A. The
   # four grabs are on the shoulders: ZL is the pad's Z, ZR presses L and R together (the
   # game's fourth grab); the riding layout itself is in tools/disc_files.py.

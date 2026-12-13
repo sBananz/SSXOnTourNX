@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/23] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/24] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/23] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/24] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/23] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/24] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/23] Switch: fix the first hardware boot
+Subject: [PATCH 04/24] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/23] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/24] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/23] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/24] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/23] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/24] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/23] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/24] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/23] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/24] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/23] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/24] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/23] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/24] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/23] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/24] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/23] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/24] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/23] CR fields and XER[SO] in locals
+Subject: [PATCH 14/24] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/23] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/24] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/23] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/24] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/23] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/24] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4288,7 +4288,7 @@ index 7645d76..d91dda4 100644
 From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 17:56:35 +0100
-Subject: [PATCH 18/23] Force-inline the remaining load/store helpers (LDS16,
+Subject: [PATCH 18/24] Force-inline the remaining load/store helpers (LDS16,
  LDF32, STF32, byte-reversed)
 
 GCC had left out-of-line copies of these in a few dozen of the generated files.
@@ -4347,7 +4347,7 @@ index 22d1973..9497b18 100644
 From 958e7dc00468731ea05a9e6fc5845d42c52ef5b8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 20:58:11 +0100
-Subject: [PATCH 19/23] Unmasked RAM access through x28; module check compared
+Subject: [PATCH 19/24] Unmasked RAM access through x28; module check compared
  whole only after RAM changes
 
 - GCN_MEM_REG: x28 holds g_mem less 0x80000000, so a guest address in 0x80000000-
@@ -4532,7 +4532,7 @@ index d91dda4..c108d2a 100644
 From 9ace04c25061a4fd2f1204038b2791da970b233e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 21:17:10 +0100
-Subject: [PATCH 20/23] GCN_RECOMP_C_LAUNCHER: run the generated code's
+Subject: [PATCH 20/24] GCN_RECOMP_C_LAUNCHER: run the generated code's
  compiler through a launcher
 
 For compiling the generated code with another compiler than the runtime's.
@@ -4568,7 +4568,7 @@ index bd31779..c429a3b 100644
 From 405dbc8e30f81ce0f63660f5a10491f715602ce8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 22:55:22 +0100
-Subject: [PATCH 21/23] Locals: volatile-only reload after ABI-keeping calls,
+Subject: [PATCH 21/24] Locals: volatile-only reload after ABI-keeping calls,
  write back only changed registers
 
 After a guest call, r1, r14-r31, f14-f31 and cr2-cr4 are kept: the ABI has the callee
@@ -4906,7 +4906,7 @@ index c108d2a..fb9d605 100644
 From a83c4fa9859ea08489efbdc94f764757c93825b3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:39:38 +0100
-Subject: [PATCH 22/23] Diagnostics: per-thread CPU time beside baton hold,
+Subject: [PATCH 22/24] Diagnostics: per-thread CPU time beside baton hold,
  guest call-stack sampler; 2 MB guest RAM on Switch
 
 GCN_SWITCHLOG shows the CPU time each guest thread ran while holding the baton
@@ -5140,7 +5140,7 @@ index fb9d605..9327a51 100644
 From fd8db2aa33861befdc547616699b2c70f2ec7046 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:48:14 +0100
-Subject: [PATCH 23/23] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
+Subject: [PATCH 23/24] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
  GPU a frame behind
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5218,6 +5218,184 @@ index 2c1bab2..1feaec9 100644
      // The game resetting the console starts it again in a fresh process, as a power cycle
      // would -- except in a replay, which would only replay itself from the start again.
      static char** s_argv = argv;
+-- 
+2.56.1.windows.1
+
+
+From e367cc4b17b806334e582ba1af24012204d281c9 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sun, 13 Dec 2026 01:20:03 +0100
+Subject: [PATCH 24/24] Token reads in the interrupt get the raising token;
+ optional token latency
+
+With draw-sync lag on, the SDK's token interrupt handler read a lagged token, and a game
+releasing stream buffers per token waited forever. gx::set_token_delay_us /
+GCN_GX_TOKEN_DELAY_US delivers tokens a fixed virtual time after the write, so the
+handler's read rarely waits for the front end; replays stay exact.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ docs/graphics.md    |  8 +++++-
+ runtime/gx/fifo.cpp | 61 ++++++++++++++++++++++++++++++++++++++-------
+ runtime/gx/gx.h     |  4 +++
+ 3 files changed, 63 insertions(+), 10 deletions(-)
+
+diff --git a/docs/graphics.md b/docs/graphics.md
+index e3f2058..bbfcb63 100644
+--- a/docs/graphics.md
++++ b/docs/graphics.md
+@@ -31,7 +31,13 @@ Four threads share a frame, besides the renderer's:
+   gets the latest. Both are functions of what the guest did, so replays stay exact.
+   `GCN_GX_TOKEN_EAGER=1` waits at every token as before; `GCN_GX_TOKEN_LAG=0` or `1`
+   overrides the game, which turns the lag on with `DRAW_SYNC_LAG` in `gcn_add_game` (or
+-  `gx::set_draw_sync_lag` from its own code). `GCN_STALLS=1` prints how long each thread waits on the others.
++  `gx::set_draw_sync_lag` from its own code). A read made while the token interrupt is
++  pending is the SDK's handler asking which token raised it, and gets that one, lag or not.
++  `gx::set_token_delay_us` (`GCN_GX_TOKEN_DELAY_US`) instead delays the token itself: it
++  reaches the register and raises its interrupt that much virtual time after the write, as
++  a GPU behind the CPU, so a game that recycles buffers by token interrupt does not wait for
++  the front end at each; a draw-done delivers the pending tokens first. Off by default.
++  `GCN_STALLS=1` prints how long each thread waits on the others.
+ - **The front end** (`gx/fifo.cpp`) runs `gx::process` on the queue: register loads,
+   vertex decoding, pixel-state snapshots, textures. Vertex arrays and textures are read when
+   it reaches the draw, as the hardware reads them.
+diff --git a/runtime/gx/fifo.cpp b/runtime/gx/fifo.cpp
+index 5600708..82d1f3a 100644
+--- a/runtime/gx/fifo.cpp
++++ b/runtime/gx/fifo.cpp
+@@ -8,8 +8,8 @@
+ #include <atomic>
+ #include <chrono>
+ #include <condition_variable>
+-#include <cstring>
+ #include <deque>
++#include <cstring>
+ #include <mutex>
+ #include <string>
+ #include <thread>
+@@ -52,7 +52,39 @@ void pe_signal_token(uint16_t token, bool interrupt) {
+     g_pe_token = token;
+     if (interrupt) { g_pe_ctrl |= PE_TOKEN_INT; pe_update_irq(); }
+ }
++
++// Token latency (gx::set_token_delay_us, GCN_GX_TOKEN_DELAY_US). The hardware raises a
++// token when the GPU gets to it, commonly well after the CPU wrote it; here it was raised
++// at the write, and the interrupt handler's read of the token register then waited for the
++// front end to get there -- every frame, for a game that recycles buffers by token
++// interrupts, with every guest thread waiting behind it. With a delay, the token reaches
++// the register (and raises its interrupt) that much virtual time after the write, by which
++// time the front end has nearly always passed it. Virtual time is a function of what the
++// guest ran, so replays stay exact. A draw-done (finish) delivers the tokens still pending
++// first, as the GPU would have passed them.
++namespace {
++struct PendingToken { uint16_t token; bool interrupt; uint64_t at; };
++std::deque<PendingToken> g_tok_pending;
++uint64_t g_token_delay_ticks;
++}
++static uint64_t g_token_at;  // where the token in the register stands, in g_fe_handed's terms
++static void token_deliver_one() {
++    const PendingToken t = g_tok_pending.front();
++    g_tok_pending.pop_front();
++    g_token_at = t.at;
++    pe_signal_token(t.token, t.interrupt);
++}
++void gx::set_token_delay_us(uint32_t us) { g_token_delay_ticks = (uint64_t)us * TB_FREQ / 1000000; }
++static uint64_t token_delay() {
++    static const long env = [] {
++        const char* e = getenv("GCN_GX_TOKEN_DELAY_US");
++        return e ? atol(e) : -1L;
++    }();
++    return env >= 0 ? (uint64_t)env * TB_FREQ / 1000000 : g_token_delay_ticks;
++}
++
+ void pe_signal_finish() {
++    while (!g_tok_pending.empty()) token_deliver_one();
+     g_pe_finish_raised++;
+     if (toklog()) fprintf(stderr, "[fin] raised (%u)%s\n", g_pe_finish_raised, (g_pe_ctrl & PE_FINISH_INT) ? ", coalesced" : "");
+     if (g_pe_ctrl & PE_FINISH_INT) g_pe_finish_coalesced++;
+@@ -122,7 +154,7 @@ static bool fe_threaded() {
+ 
+ // GCN_STALLS (gx.h).
+ static std::atomic<uint64_t> g_stall_us[(int)gx::Stall::Count];
+-static std::atomic<uint32_t> g_tok_reads, g_tok_lagged, g_tok_spun;   // draw-sync lag, below
++static std::atomic<uint32_t> g_tok_reads, g_tok_lagged, g_tok_spun, g_tok_irq_reads;   // draw-sync lag, below
+ static uint64_t now_us() {
+     return (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+@@ -146,8 +178,8 @@ static void stall_report(uint32_t frame) {
+     fprintf(stderr, "[stalls] f%u per frame over 60:", frame);
+     for (int i = 0; i < (int)gx::Stall::Count; i++)
+         fprintf(stderr, "%s %s %.2f ms", i ? "," : "", names[i], g_stall_us[i].exchange(0) / 60000.0);
+-    fprintf(stderr, "; token reads %u, lagged %u, spun %u", g_tok_reads.exchange(0), g_tok_lagged.exchange(0),
+-            g_tok_spun.exchange(0));
++    fprintf(stderr, "; token reads %u, lagged %u, spun %u, in the interrupt %u", g_tok_reads.exchange(0),
++            g_tok_lagged.exchange(0), g_tok_spun.exchange(0), g_tok_irq_reads.exchange(0));
+     // How far the guest is ahead of the screen, which is the latency a viewer feels.
+     fprintf(stderr, "; %d frames ahead of the screen", (int)(frame - gx::frames_taken()));
+     fprintf(stderr, "\n");
+@@ -169,9 +201,6 @@ static size_t g_fe_bytes;            // queued, not yet processed
+ static bool g_fe_busy;               // the thread is processing a chunk
+ static uint64_t g_fe_handed;         // bytes ever handed over (the guest's count)
+ static uint64_t g_fe_done;           // bytes ever processed, under g_fe_mutex
+-// Where in the stream the latest draw-sync token stands, in g_fe_handed's terms: reading
+-// the token register waits until the front end has got that far. See skim_sync.
+-static uint64_t g_token_at;
+ 
+ // Draw-sync lag. A game reads a token to learn how far the GPU has got, and real hardware
+ // is commonly most of a frame behind the CPU, so a game that recycles buffers by token
+@@ -369,14 +398,19 @@ static void skim_sync(gx::SkimSync kind, uint32_t value, std::vector<uint8_t>&)
+     case gx::SkimSync::Finish:
+         fe_submit();
+         if (kind == gx::SkimSync::Finish || token_eager()) fe_wait_idle();
+-        else g_token_at = g_fe_handed;
++        else if (!(fe_threaded() && token_delay())) g_token_at = g_fe_handed;  // else at delivery
+         if (kind != gx::SkimSync::Finish) {
+             g_tok_latest = (uint16_t)value;
+             g_tok_latest_at = g_fe_handed;
+             g_tok_reads_since_issue = 0;
+         }
+         if (kind == gx::SkimSync::Finish) pe_signal_finish();
+-        else pe_signal_token((uint16_t)value, kind == gx::SkimSync::TokenInt);
++        else if (const uint64_t delay = fe_threaded() ? token_delay() : 0) {
++            g_tok_pending.push_back({(uint16_t)value, kind == gx::SkimSync::TokenInt, g_fe_handed});
++            event_schedule_in(delay, [] { if (!g_tok_pending.empty()) token_deliver_one(); });
++        } else {
++            pe_signal_token((uint16_t)value, kind == gx::SkimSync::TokenInt);
++        }
+         break;
+     case gx::SkimSync::Frame:
+         fe_submit();
+@@ -733,6 +767,15 @@ uint16_t pe_read16(uint32_t off) {
+     case 0x0E:
+         if (!fe_threaded() || !g_token_at) return g_pe_token;
+         g_tok_reads++;
++        // With the token interrupt pending, the read is the SDK's handler asking which
++        // token raised it: on the hardware that is the one, and a game that hands it to a
++        // callback waits for exactly that value (a stream player releasing a buffer per
++        // token waited forever on a lagged one). So no lag then.
++        if (lag_on() && (g_pe_ctrl & PE_TOKEN_INT) && (g_pe_ctrl & PE_TOKEN_EN)) {
++            g_tok_irq_reads++;
++            fe_wait_until(g_token_at);
++            return g_pe_token;
++        }
+         if (lag_on() && g_tok_frame_valid && ++g_tok_reads_since_issue <= kLagSpin) {
+             g_tok_lagged++;
+             fe_wait_until(g_tok_frame_at);
+diff --git a/runtime/gx/gx.h b/runtime/gx/gx.h
+index 0231d4d..84a2e14 100644
+--- a/runtime/gx/gx.h
++++ b/runtime/gx/gx.h
+@@ -97,6 +97,10 @@ struct StallTimer {
+ // lag"). Off unless a game turns it on: what a game does with the value is the game's.
+ // GCN_GX_TOKEN_LAG=0 or 1 overrides the game.
+ void set_draw_sync_lag(bool on);
++// Draw-sync tokens reach the token register (and raise their interrupt) this long, in
++// virtual time, after the CPU writes them, as a GPU behind the CPU (0, the default: at
++// once). GCN_GX_TOKEN_DELAY_US overrides the game. See the token latency in fifo.cpp.
++void set_token_delay_us(uint32_t us);
+ 
+ // Texture copies a game's CPU reads. An EFB copy is made on the GPU and never reaches RAM,
+ // which is all a game drawing with it needs; one that copies the frame out and then moves
 -- 
 2.56.1.windows.1
 
