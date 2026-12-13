@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/29] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/31] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/29] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/31] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/29] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/31] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/29] Switch: fix the first hardware boot
+Subject: [PATCH 04/31] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/29] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/31] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/29] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/31] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/29] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/31] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/29] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/31] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/29] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/31] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/29] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/31] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/29] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/31] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/29] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/31] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/29] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/31] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/29] CR fields and XER[SO] in locals
+Subject: [PATCH 14/31] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/29] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/31] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/29] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/31] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/29] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/31] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4288,7 +4288,7 @@ index 7645d76..d91dda4 100644
 From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 17:56:35 +0100
-Subject: [PATCH 18/29] Force-inline the remaining load/store helpers (LDS16,
+Subject: [PATCH 18/31] Force-inline the remaining load/store helpers (LDS16,
  LDF32, STF32, byte-reversed)
 
 GCC had left out-of-line copies of these in a few dozen of the generated files.
@@ -4347,7 +4347,7 @@ index 22d1973..9497b18 100644
 From 958e7dc00468731ea05a9e6fc5845d42c52ef5b8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 20:58:11 +0100
-Subject: [PATCH 19/29] Unmasked RAM access through x28; module check compared
+Subject: [PATCH 19/31] Unmasked RAM access through x28; module check compared
  whole only after RAM changes
 
 - GCN_MEM_REG: x28 holds g_mem less 0x80000000, so a guest address in 0x80000000-
@@ -4532,7 +4532,7 @@ index d91dda4..c108d2a 100644
 From 9ace04c25061a4fd2f1204038b2791da970b233e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 21:17:10 +0100
-Subject: [PATCH 20/29] GCN_RECOMP_C_LAUNCHER: run the generated code's
+Subject: [PATCH 20/31] GCN_RECOMP_C_LAUNCHER: run the generated code's
  compiler through a launcher
 
 For compiling the generated code with another compiler than the runtime's.
@@ -4568,7 +4568,7 @@ index bd31779..c429a3b 100644
 From 405dbc8e30f81ce0f63660f5a10491f715602ce8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 22:55:22 +0100
-Subject: [PATCH 21/29] Locals: volatile-only reload after ABI-keeping calls,
+Subject: [PATCH 21/31] Locals: volatile-only reload after ABI-keeping calls,
  write back only changed registers
 
 After a guest call, r1, r14-r31, f14-f31 and cr2-cr4 are kept: the ABI has the callee
@@ -4906,7 +4906,7 @@ index c108d2a..fb9d605 100644
 From a83c4fa9859ea08489efbdc94f764757c93825b3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:39:38 +0100
-Subject: [PATCH 22/29] Diagnostics: per-thread CPU time beside baton hold,
+Subject: [PATCH 22/31] Diagnostics: per-thread CPU time beside baton hold,
  guest call-stack sampler; 2 MB guest RAM on Switch
 
 GCN_SWITCHLOG shows the CPU time each guest thread ran while holding the baton
@@ -5140,7 +5140,7 @@ index fb9d605..9327a51 100644
 From fd8db2aa33861befdc547616699b2c70f2ec7046 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:48:14 +0100
-Subject: [PATCH 23/29] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
+Subject: [PATCH 23/31] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
  GPU a frame behind
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5225,7 +5225,7 @@ index 2c1bab2..1feaec9 100644
 From e367cc4b17b806334e582ba1af24012204d281c9 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 01:20:03 +0100
-Subject: [PATCH 24/29] Token reads in the interrupt get the raising token;
+Subject: [PATCH 24/31] Token reads in the interrupt get the raising token;
  optional token latency
 
 With draw-sync lag on, the SDK's token interrupt handler read a lagged token, and a game
@@ -5403,7 +5403,7 @@ index 0231d4d..84a2e14 100644
 From 28bc1434d71b37d181350cee4a2ea80cfa1f284e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 02:25:57 +0100
-Subject: [PATCH 25/29] Read GCN_CATCHUP, GCN_GUARD and GCN_MTXLOG on first
+Subject: [PATCH 25/31] Read GCN_CATCHUP, GCN_GUARD and GCN_MTXLOG on first
  use, not at static init
 
 A homebrew loader hands the program its environment from main, so a setting read
@@ -5484,7 +5484,7 @@ index 9327a51..a0c5608 100644
 From dbf382efd8c69fce61e3d194ad17044e7b46427e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 02:37:32 +0100
-Subject: [PATCH 26/29] Game options NO_CATCHUP and TOKEN_DELAY_US
+Subject: [PATCH 26/31] Game options NO_CATCHUP and TOKEN_DELAY_US
 
 A game stepping a fixed amount per frame gains nothing from the clock catching up: the
 jump makes a slightly long frame miss a whole retrace, and the sound owed arrives in a
@@ -5608,7 +5608,7 @@ index 6708e2d..f4ed67f 100644
 From 6d1a66616579bc9ebfeed839a405fb503002fdff Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 03:03:44 +0100
-Subject: [PATCH 27/29] Indirect lookups use the coordinate's own scale; snap
+Subject: [PATCH 27/31] Indirect lookups use the coordinate's own scale; snap
  point-sampled maps
 
 An indirect stage reads its map at the coordinate scaled by SU_SSIZE/TSIZE, not by the
@@ -5770,7 +5770,7 @@ index 6cc4a01..9f34539 100644
 From a4a71b0845fea94d419dd1efdcda8144c455f0d7 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 03:15:03 +0100
-Subject: [PATCH 28/29] Integer psq formats inline on the locals
+Subject: [PATCH 28/31] Integer psq formats inline on the locals
 
 Quantised loads and stores of u8/u16/s8/s16 called out of line, writing every live
 register back first, in loops made of nothing else (a movie decoder's pixel work). Now
@@ -5855,7 +5855,7 @@ index d5343bc..66dd4c3 100644
 From 47e3b694ae5ad96c17b2adf987d8c52e54901da0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 19:37:33 +0100
-Subject: [PATCH 29/29] AX stats: host time per frame of the command lists;
+Subject: [PATCH 29/31] AX stats: host time per frame of the command lists;
  GCN_AXSTATS read on first use
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5923,6 +5923,451 @@ index a638a8f..8711000 100644
      uint32_t pb_addr = 0;
      uint32_t p = addr, end = addr + size + 64;
      auto rd = [&]() { uint16_t v = mem_r16(p); p += 2; return v; };
+-- 
+2.56.1.windows.1
+
+
+From 89f59a83348f4bc51b6a5c83f356d94c11c0f9d1 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sun, 13 Dec 2026 20:10:33 +0100
+Subject: [PATCH 30/31] Profile-guided optimisation of the generated code
+ (GCN_RECOMP_PGO_GEN/USE); replays keep the console awake
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ CMakeLists.txt        | 16 ++++++++++++++++
+ docs/diagnostics.md   | 14 ++++++++++++++
+ runtime/input_log.cpp |  1 +
+ runtime/main.cpp      | 10 ++++++++++
+ runtime/platform.cpp  |  3 +++
+ runtime/platform.h    |  3 +++
+ 6 files changed, 47 insertions(+)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index d217276..012b0cc 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -422,6 +422,22 @@ function(gcn_add_game)
+         set_target_properties(game_recomp PROPERTIES POSITION_INDEPENDENT_CODE OFF)
+         target_compile_options(game_recomp PRIVATE -fPIE)
+       endif()
++      # Profile-guided optimisation of the generated code (GCC). GCN_RECOMP_PGO_GEN=<dir>
++      # instruments it; the app writes the counts to <dir> as it quits (a replay with
++      # GCN_EXIT_AFTER_REPLAY is the usual training run), one .gcda per generated file,
++      # named after its object's path. GCN_RECOMP_PGO_USE=<dir> builds from those counts,
++      # in a build directory at the same path as the instrumented one's. Code the training
++      # run never reached is optimised as without a profile (-fprofile-partial-training).
++      set(GCN_RECOMP_PGO_GEN "" CACHE STRING "Instrument the generated code, profile written to this directory")
++      set(GCN_RECOMP_PGO_USE "" CACHE STRING "Optimise the generated code with the profile in this directory")
++      if(GCN_RECOMP_PGO_GEN)
++        target_compile_options(game_recomp PRIVATE -fprofile-generate=${GCN_RECOMP_PGO_GEN} -fprofile-update=single)
++        target_compile_definitions(game_recomp INTERFACE GCN_PGO_GEN=1)
++        target_link_options(game_recomp INTERFACE -fprofile-generate)
++      elseif(GCN_RECOMP_PGO_USE)
++        target_compile_options(game_recomp PRIVATE -fprofile-use=${GCN_RECOMP_PGO_USE} -fprofile-partial-training
++                               -fprofile-correction -Wno-missing-profile)
++      endif()
+       # Line tables only, where the build has debug info at all: a crash's frames still
+       # resolve to a line (addr2line, a symbolized backtrace), and nobody reads a
+       # recompiled function's locals. Full debug info took about 15% longer to compile and
+diff --git a/docs/diagnostics.md b/docs/diagnostics.md
+index db657b8..5b05623 100644
+--- a/docs/diagnostics.md
++++ b/docs/diagnostics.md
+@@ -86,6 +86,20 @@ the input log and memory card flushed, so a replay on a console ends by itself.
+ line by line, and the first differing line brackets where one of them went another way.
+ On the Switch, `GCN_PROFILE=<file>` with `GCN_PROFILE_FRAME=<n>` samples only from the nth
+ frame submitted, so a profile of a replay is of its race and not the menus before it.
++A replay keeps the console awake (`plat_keep_awake`): with nobody at the controls, the
++Switch's auto-sleep otherwise stopped an unattended run part way, and whatever it was
++writing at the end with it.
++
++Profile-guided optimisation of the generated code (GCC) is two builds and a training run.
++Configure with `-DGCN_RECOMP_PGO_GEN=<dir>`, a directory the app can write on the target
++(on the Switch, `sdmc:/...`, created beforehand); run a replay that ends by itself
++(`GCN_EXIT_AFTER_REPLAY`), and the app writes one `.gcda` per generated file to that
++directory as it quits (`[pgo] written`). Leftover files from an interrupted run are
++merged into, so clear the directory first. Copy them to the build machine and configure
++again with `-DGCN_RECOMP_PGO_GEN= -DGCN_RECOMP_PGO_USE=<their directory>`, in the same
++build directory (the files are named after the objects' paths). Code the run never
++reached is optimised as without a profile. Both settings stay in the CMake cache: clear
++them to go back to a plain build.
+ 
+ ## Scripted input
+ 
+diff --git a/runtime/input_log.cpp b/runtime/input_log.cpp
+index 0bd2843..a5f4ea7 100644
+--- a/runtime/input_log.cpp
++++ b/runtime/input_log.cpp
+@@ -276,6 +276,7 @@ bool input_replay_load(const std::string& dir, std::string& memcard_out) {
+     }
+     size_t poses = 0;
+     for (const auto& c : g_poses) poses += c.replay.size();
++    plat_keep_awake();
+     fprintf(stderr, "[input] replaying %zu changes over %u %s, %zu clock jumps and %zu pose changes from %s%s%s\n", g_replay.size(),
+             g_replay_last_key, g_replay_by_frame ? "frames" : "polls", g_jumps.size(), poses, path.c_str(),
+             memcard_out.empty() ? "" : " (with its card snapshot)",
+diff --git a/runtime/main.cpp b/runtime/main.cpp
+index 4449ce2..e1b0fe3 100644
+--- a/runtime/main.cpp
++++ b/runtime/main.cpp
+@@ -328,6 +328,9 @@ static bool pump_events() {
+ }
+ 
+ // ---------------------------------------------------------------------------
++#ifdef GCN_PGO_GEN
++extern "C" void __gcov_dump(void);
++#endif
+ int main(int argc, char** argv) {
+     plat_early_init();
+ #ifdef GCN_DEFAULT_DRAW_SYNC_LAG
+@@ -613,5 +616,12 @@ int main(int argc, char** argv) {
+     input_log_end(); exi_card_flush(); host_profile_dump();
+     input_map_shutdown();
+     threads_request_quit();
++#ifdef GCN_PGO_GEN
++    // An instrumented build (GCN_RECOMP_PGO_GEN): write the counts now, since the quick
++    // exit below skips the handlers that would.
++    fprintf(stderr, "[pgo] writing the profile\n");
++    __gcov_dump();
++    fprintf(stderr, "[pgo] written\n");
++#endif
+     plat_exit_now(0);
+ }
+diff --git a/runtime/platform.cpp b/runtime/platform.cpp
+index c95b9c6..fe9de6c 100644
+--- a/runtime/platform.cpp
++++ b/runtime/platform.cpp
+@@ -190,6 +190,7 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+     return true;
+ }
+ 
++void plat_keep_awake() {}
+ void plat_audio_thread() {}  // the audio library raises its own thread's priority here
+ uint64_t plat_thread_cpu_ns() { return 0; }
+ 
+@@ -453,6 +454,7 @@ void switch_spread_core() {
+ // the default core, and went unrun for as long as a guest thread there computed (a level
+ // loading for tens of seconds), so the output stopped. It outranks the others now; it
+ // spends nearly all its time waiting for the device, so it takes little from them.
++void plat_keep_awake() { appletSetMediaPlaybackState(true); }
+ void plat_audio_thread() {
+     svcSetThreadPriority(CUR_THREAD_HANDLE, 0x28);
+     svcSetThreadCoreMask(CUR_THREAD_HANDLE, -1, 0x7);
+@@ -538,6 +540,7 @@ bool plat_read_at(PlatFile* f, uint64_t offset, void* dst, uint32_t len) {
+ // ===========================================================================
+ #else  // POSIX
+ // ===========================================================================
++void plat_keep_awake() {}
+ void plat_audio_thread() {}  // the audio library raises its own thread's priority here
+ uint64_t plat_thread_cpu_ns() {
+     timespec ts{};
+diff --git a/runtime/platform.h b/runtime/platform.h
+index b2d36a1..c8b6649 100644
+--- a/runtime/platform.h
++++ b/runtime/platform.h
+@@ -59,6 +59,9 @@ void plat_thread_role(ThreadRole role, const char* name);
+ // callback: where the scheduler gives a busy thread its core until it waits, the device
+ // thread must outrank the guest's or it stops being run while the guest computes.
+ void plat_audio_thread();
++// Keeps the console from sleeping while nobody touches the controls: a replay runs
++// unattended, and a console's auto-sleep stops it (and whatever it writes at the end).
++void plat_keep_awake();
+ // The CPU time the calling thread has run, in ns: where it is not the wall time it held
+ // a lock, another thread had its core. 0 where the OS does not tell (Windows).
+ uint64_t plat_thread_cpu_ns();
+-- 
+2.56.1.windows.1
+
+
+From f0e30ab61cb3268c5ff15989e969415e3abd6609 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sun, 13 Dec 2026 20:17:04 +0100
+Subject: [PATCH 31/31] AX: parameter blocks and buffers moved in one piece,
+ decoder state in locals, silent sends skipped
+
+The mixer's host time falls from 8.8 to 5.1 us a 5 ms frame on a race replay; the audio
+the DMA delivered and guest RAM (327 checkpoints) are identical to before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/hw/ax.cpp | 132 ++++++++++++++++++++++++++++++++++------------
+ 1 file changed, 97 insertions(+), 35 deletions(-)
+
+diff --git a/runtime/hw/ax.cpp b/runtime/hw/ax.cpp
+index 8711000..5f07d8c 100644
+--- a/runtime/hw/ax.cpp
++++ b/runtime/hw/ax.cpp
+@@ -5,6 +5,7 @@
+ #include "ax.h"
+ #include <algorithm>
+ #include <chrono>
++#include <cstring>
+ #include <initializer_list>
+ #include <string>
+ 
+@@ -38,11 +39,23 @@ struct PB {
+     void set32(int i, uint32_t v) { w[i] = (uint16_t)(v >> 16); w[i + 1] = (uint16_t)v; }
+ };
+ 
++// A block is read whole each millisecond of every frame, running or not, and written
++// back: through the host pointer in one piece where it is contiguous there (it is, in
++// main RAM), and only the words that changed.
++const uint8_t* pb_host(uint32_t addr) {
++    const uint8_t* p = HOST(addr);
++    return HOST(addr + 2 * (PB_WORDS - 1)) == p + 2 * (PB_WORDS - 1) ? p : nullptr;
++}
+ void read_pb(uint32_t addr, PB& pb) {
++    if (const uint8_t* p = pb_host(addr)) {
++        for (int i = 0; i < PB_WORDS; i++) pb.w[i] = (uint16_t)(p[2 * i] << 8 | p[2 * i + 1]);
++        return;
++    }
+     for (int i = 0; i < PB_WORDS; i++) pb.w[i] = mem_r16(addr + 2 * i);
+ }
+-void write_pb(uint32_t addr, const PB& pb) {
+-    for (int i = 0; i < PB_WORDS; i++) mem_w16(addr + 2 * i, pb.w[i]);
++void write_pb(uint32_t addr, const PB& pb, const PB& was) {
++    for (int i = 0; i < PB_WORDS; i++)
++        if (pb.w[i] != was.w[i]) mem_w16(addr + 2 * i, pb.w[i]);
+ }
+ 
+ inline uint8_t aram_byte(uint32_t a) { return g_aram[a & (ARAM_SIZE - 1)]; }
+@@ -54,8 +67,14 @@ struct Accel {
+     uint32_t cur, end, loop;
+     uint16_t fmt;
+     bool stopped = false;
++    // The decoder's state, kept here rather than in the block while a frame is fetched
++    // (the block is 16-bit words like the samples, so every store to one would otherwise
++    // make the compiler reload the other); finish() puts it back.
++    uint16_t ps, yn1, yn2;
+ 
+-    explicit Accel(PB& p) : pb(p), cur(p.get32(PB_CUR_HI)), end(p.get32(PB_END_HI)), loop(p.get32(PB_LOOP_HI)), fmt(p.w[PB_FORMAT]) {}
++    explicit Accel(PB& p)
++        : pb(p), cur(p.get32(PB_CUR_HI)), end(p.get32(PB_END_HI)), loop(p.get32(PB_LOOP_HI)), fmt(p.w[PB_FORMAT]),
++          ps(p.w[PB_PRED_SCALE]), yn1(p.w[PB_YN1]), yn2(p.w[PB_YN2]) {}
+ 
+     int16_t sample() {
+         if (stopped) return 0;
+@@ -63,34 +82,32 @@ struct Accel {
+         switch (fmt) {
+         case 0x00: {  // 4-bit DSP ADPCM, addresses in nibbles
+             if ((cur & 15) == 0) {
+-                pb.w[PB_PRED_SCALE] = aram_byte(cur >> 1);
++                ps = aram_byte(cur >> 1);
+                 cur += 2;
+             }
+-            uint16_t ps = pb.w[PB_PRED_SCALE];
+             int scale = 1 << (ps & 0xF);
+             int ci = (ps >> 4) & 7;
+             int32_t c1 = (int16_t)pb.w[PB_COEFS + ci * 2], c2 = (int16_t)pb.w[PB_COEFS + ci * 2 + 1];
+             uint8_t b = aram_byte(cur >> 1);
+             int t = (cur & 1) ? (b & 0xF) : (b >> 4);
+             if (t >= 8) t -= 16;
+-            int32_t yn1 = (int16_t)pb.w[PB_YN1], yn2 = (int16_t)pb.w[PB_YN2];
+-            val = scale * t + ((0x400 + c1 * yn1 + c2 * yn2) >> 11);
++            val = scale * t + ((0x400 + c1 * (int16_t)yn1 + c2 * (int16_t)yn2) >> 11);
+             val = std::clamp(val, -0x7FFF, 0x7FFF);
+-            pb.w[PB_YN2] = pb.w[PB_YN1];
+-            pb.w[PB_YN1] = (uint16_t)val;
++            yn2 = yn1;
++            yn1 = (uint16_t)val;
+             cur++;
+             break;
+         }
+         case 0x0A:  // PCM16, addresses in samples
+             val = (int16_t)((aram_byte(cur * 2) << 8) | aram_byte(cur * 2 + 1));
+-            pb.w[PB_YN2] = pb.w[PB_YN1];
+-            pb.w[PB_YN1] = (uint16_t)val;
++            yn2 = yn1;
++            yn1 = (uint16_t)val;
+             cur++;
+             break;
+         case 0x19:  // PCM8
+             val = (int16_t)(aram_byte(cur) << 8);
+-            pb.w[PB_YN2] = pb.w[PB_YN1];
+-            pb.w[PB_YN1] = (uint16_t)val;
++            yn2 = yn1;
++            yn1 = (uint16_t)val;
+             cur++;
+             break;
+         default:
+@@ -100,10 +117,10 @@ struct Accel {
+         if (cur > end) {
+             if (pb.w[PB_LOOPING]) {
+                 cur = loop;
+-                pb.w[PB_PRED_SCALE] = pb.w[PB_LOOP_PRED_SCALE];
++                ps = pb.w[PB_LOOP_PRED_SCALE];
+                 if (!pb.w[PB_IS_STREAM]) {
+-                    pb.w[PB_YN1] = pb.w[PB_LOOP_YN1];
+-                    pb.w[PB_YN2] = pb.w[PB_LOOP_YN2];
++                    yn1 = pb.w[PB_LOOP_YN1];
++                    yn2 = pb.w[PB_LOOP_YN2];
+                 }
+             } else {
+                 pb.w[PB_RUNNING] = 0;
+@@ -113,12 +130,18 @@ struct Accel {
+         return (int16_t)val;
+     }
+ 
+-    void finish() { pb.set32(PB_CUR_HI, cur); }
++    void finish() {
++        pb.set32(PB_CUR_HI, cur);
++        pb.w[PB_PRED_SCALE] = ps;
++        pb.w[PB_YN1] = yn1;
++        pb.w[PB_YN2] = yn2;
++    }
+ };
+ 
+ void mix_add(int32_t* out, const int16_t* in, int n, PB& pb, int vol_idx, bool ramp) {
+     uint16_t vol = pb.w[vol_idx];
+     uint16_t delta = ramp ? pb.w[vol_idx + 1] : 0;
++    if (vol == 0 && delta == 0) return;  // adds zeros and leaves the volume as it is
+     for (int i = 0; i < n; i++) {
+         int32_t s = (int32_t)(((int64_t)in[i] * vol) >> 15);
+         out[i] += std::clamp(s, -32767, 32767);
+@@ -136,7 +159,8 @@ void process_voice(PB& pb, int offset) {
+     // Sample rate conversion: linear interpolation, for the linear and polyphase modes alike.
+     uint32_t ratio = pb.get32(PB_RATIO_HI);
+     uint32_t pos = pb.w[PB_FRAC];
+-    int16_t* last = (int16_t*)&pb.w[PB_LAST];
++    int16_t last[4];
++    for (int k = 0; k < 4; k++) last[k] = (int16_t)pb.w[PB_LAST + k];
+     uint16_t src_type = pb.w[PB_SRC_TYPE];
+     for (int i = 0; i < SPMS; i++) {
+         int32_t frac = pos & 0xFFFF;
+@@ -149,14 +173,17 @@ void process_voice(PB& pb, int offset) {
+             pos -= 0x10000;
+         }
+     }
++    for (int k = 0; k < 4; k++) pb.w[PB_LAST + k] = (uint16_t)last[k];
+     pb.w[PB_FRAC] = (uint16_t)pos;
+     acc.finish();
+     // Volume envelope
++    uint16_t v = pb.w[PB_VOL];
++    const int16_t dv = (int16_t)pb.w[PB_VOL_DELTA];
+     for (int i = 0; i < SPMS; i++) {
+-        uint16_t v = pb.w[PB_VOL];
+         samples[i] = (int16_t)std::clamp(((int32_t)samples[i] * v) >> 15, -32767, 32767);
+-        pb.w[PB_VOL] = (uint16_t)(v + (int16_t)pb.w[PB_VOL_DELTA]);
++        v = (uint16_t)(v + dv);
+     }
++    pb.w[PB_VOL] = v;
+     // Old (2001) ucode mixer control: main L/R always; bit0 AuxA, bit1 AuxB,
+     // bit2 surround, bit3 volume ramps. Bit4 selects Dolby Pro Logic II mixing, where
+     // the low bits mean something else.
+@@ -191,10 +218,11 @@ void process_voice(PB& pb, int offset) {
+ }
+ 
+ void process_pb_list(uint32_t pb_addr) {
+-    PB pb;
++    PB pb, was;
+     int guard = 0;
+     while (pb_addr && guard++ < 256) {
+         read_pb(pb_addr, pb);
++        was = pb;
+         // Per-millisecond parameter updates: (word index, value) pairs.
+         uint32_t upd = pb.get32(PB_UPDATES + 5);
+         for (int ms = 0; ms < 5; ms++) {
+@@ -206,29 +234,59 @@ void process_pb_list(uint32_t pb_addr) {
+             }
+             process_voice(pb, ms * SPMS);
+         }
+-        write_pb(pb_addr, pb);
++        write_pb(pb_addr, pb, was);
+         pb_addr = pb.get32(PB_NEXT_HI);
+     }
+ }
+ 
++// One frame's buffer to or from guest memory: through the host pointer in one piece
++// where the range is contiguous there (main RAM), word by word otherwise.
++void load_buf(uint32_t addr, int32_t* dst) {
++    const uint8_t* p = HOST(addr);
++    if (HOST(addr + 4 * SPF - 1) == p + 4 * SPF - 1) {
++        for (int i = 0; i < SPF; i++) {
++            uint32_t v;
++            memcpy(&v, p + 4 * i, 4);
++            dst[i] = (int32_t)GCN_BSWAP32(v);
++        }
++        return;
++    }
++    for (int i = 0; i < SPF; i++) dst[i] = (int32_t)mem_r32(addr + 4 * i);
++}
++void store_buf(uint32_t addr, const int32_t* src) {
++    uint8_t* p = HOST_W(addr);
++    if (HOST_W(addr + 4 * SPF - 1) == p + 4 * SPF - 1) {
++        for (int i = 0; i < SPF; i++) {
++            const uint32_t v = GCN_BSWAP32((uint32_t)src[i]);
++            memcpy(p + 4 * i, &v, 4);
++        }
++        return;
++    }
++    for (int i = 0; i < SPF; i++) mem_w32(addr + 4 * i, (uint32_t)src[i]);
++}
++
+ void write_bufs(uint32_t addr, std::initializer_list<int32_t*> bufs) {
+-    for (int32_t* b : bufs)
+-        for (int i = 0; i < SPF; i++, addr += 4) mem_w32(addr, (uint32_t)b[i]);
++    for (int32_t* b : bufs) { store_buf(addr, b); addr += 4 * SPF; }
+ }
+ void add_bufs(uint32_t addr, std::initializer_list<int32_t*> bufs) {
+-    for (int32_t* b : bufs)
+-        for (int i = 0; i < SPF; i++, addr += 4) b[i] += (int32_t)mem_r32(addr);
++    int32_t t[SPF];
++    for (int32_t* b : bufs) {
++        load_buf(addr, t);
++        addr += 4 * SPF;
++        for (int i = 0; i < SPF; i++) b[i] += t[i];
++    }
+ }
+ void set_bufs(uint32_t addr, std::initializer_list<int32_t*> bufs) {
+-    for (int32_t* b : bufs)
+-        for (int i = 0; i < SPF; i++, addr += 4) b[i] = (int32_t)mem_r32(addr);
++    for (int32_t* b : bufs) { load_buf(addr, b); addr += 4 * SPF; }
+ }
+ 
+ // Replace the main buffers with one downloaded mono buffer: L = R = in (0x07), or
+ // L = -in, R = in (0x11); surround cleared either way.
+ void set_main_from(uint32_t addr, bool opposite) {
+-    for (int i = 0; i < SPF; i++, addr += 4) {
+-        int32_t v = (int32_t)mem_r32(addr);
++    int32_t t[SPF];
++    load_buf(addr, t);
++    for (int i = 0; i < SPF; i++) {
++        int32_t v = t[i];
+         g_left[i] = opposite ? -v : v;
+         g_right[i] = v;
+         g_surround[i] = 0;
+@@ -242,8 +300,11 @@ void download_and_mix(uint32_t addr, uint16_t vol_main, uint16_t vol_auxa, uint1
+     uint16_t vols[3] = {vol_main, vol_auxa, vol_auxb};
+     for (int g = 0; g < 3; g++) {
+         uint32_t p = addr;
+-        for (int b = 0; b < 3; b++)
+-            for (int i = 0; i < SPF; i++, p += 4) groups[g][b][i] += (int32_t)(((int64_t)(int32_t)mem_r32(p) * vols[g]) >> 15);
++        for (int b = 0; b < 3; b++, p += 4 * SPF) {
++            int32_t t[SPF];
++            load_buf(p, t);
++            for (int i = 0; i < SPF; i++) groups[g][b][i] += (int32_t)(((int64_t)t[i] * vols[g]) >> 15);
++        }
+     }
+ }
+ 
+@@ -269,12 +330,13 @@ void output(uint32_t surround_addr, uint32_t lr_addr) {
+         g_stat_peak = 0;
+         g_stat_ns = 0;
+     }
+-    for (int i = 0; i < SPF; i++) mem_w32(surround_addr + 4 * i, (uint32_t)g_surround[i]);
++    store_buf(surround_addr, g_surround);
++    int32_t lr[SPF];  // interleaved R, L: a word each, R in the high half
+     for (int i = 0; i < SPF; i++) {
+         int32_t l = std::clamp(g_left[i], -32767, 32767), r = std::clamp(g_right[i], -32767, 32767);
+-        mem_w16(lr_addr + 4 * i, (uint16_t)r);       // interleaved R, L
+-        mem_w16(lr_addr + 4 * i + 2, (uint16_t)l);
++        lr[i] = (int32_t)((uint32_t)(uint16_t)r << 16 | (uint16_t)l);
+     }
++    store_buf(lr_addr, lr);
+ }
+ 
+ }  // namespace
 -- 
 2.56.1.windows.1
 
