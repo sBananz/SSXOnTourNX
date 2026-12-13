@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/24] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/25] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/24] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/25] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/24] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/25] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/24] Switch: fix the first hardware boot
+Subject: [PATCH 04/25] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/24] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/25] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/24] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/25] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/24] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/25] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/24] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/25] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/24] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/25] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/24] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/25] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/24] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/25] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/24] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/25] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/24] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/25] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/24] CR fields and XER[SO] in locals
+Subject: [PATCH 14/25] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/24] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/25] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/24] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/25] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/24] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/25] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4288,7 +4288,7 @@ index 7645d76..d91dda4 100644
 From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 17:56:35 +0100
-Subject: [PATCH 18/24] Force-inline the remaining load/store helpers (LDS16,
+Subject: [PATCH 18/25] Force-inline the remaining load/store helpers (LDS16,
  LDF32, STF32, byte-reversed)
 
 GCC had left out-of-line copies of these in a few dozen of the generated files.
@@ -4347,7 +4347,7 @@ index 22d1973..9497b18 100644
 From 958e7dc00468731ea05a9e6fc5845d42c52ef5b8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 20:58:11 +0100
-Subject: [PATCH 19/24] Unmasked RAM access through x28; module check compared
+Subject: [PATCH 19/25] Unmasked RAM access through x28; module check compared
  whole only after RAM changes
 
 - GCN_MEM_REG: x28 holds g_mem less 0x80000000, so a guest address in 0x80000000-
@@ -4532,7 +4532,7 @@ index d91dda4..c108d2a 100644
 From 9ace04c25061a4fd2f1204038b2791da970b233e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 21:17:10 +0100
-Subject: [PATCH 20/24] GCN_RECOMP_C_LAUNCHER: run the generated code's
+Subject: [PATCH 20/25] GCN_RECOMP_C_LAUNCHER: run the generated code's
  compiler through a launcher
 
 For compiling the generated code with another compiler than the runtime's.
@@ -4568,7 +4568,7 @@ index bd31779..c429a3b 100644
 From 405dbc8e30f81ce0f63660f5a10491f715602ce8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 22:55:22 +0100
-Subject: [PATCH 21/24] Locals: volatile-only reload after ABI-keeping calls,
+Subject: [PATCH 21/25] Locals: volatile-only reload after ABI-keeping calls,
  write back only changed registers
 
 After a guest call, r1, r14-r31, f14-f31 and cr2-cr4 are kept: the ABI has the callee
@@ -4906,7 +4906,7 @@ index c108d2a..fb9d605 100644
 From a83c4fa9859ea08489efbdc94f764757c93825b3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:39:38 +0100
-Subject: [PATCH 22/24] Diagnostics: per-thread CPU time beside baton hold,
+Subject: [PATCH 22/25] Diagnostics: per-thread CPU time beside baton hold,
  guest call-stack sampler; 2 MB guest RAM on Switch
 
 GCN_SWITCHLOG shows the CPU time each guest thread ran while holding the baton
@@ -5140,7 +5140,7 @@ index fb9d605..9327a51 100644
 From fd8db2aa33861befdc547616699b2c70f2ec7046 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:48:14 +0100
-Subject: [PATCH 23/24] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
+Subject: [PATCH 23/25] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
  GPU a frame behind
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5225,7 +5225,7 @@ index 2c1bab2..1feaec9 100644
 From e367cc4b17b806334e582ba1af24012204d281c9 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 01:20:03 +0100
-Subject: [PATCH 24/24] Token reads in the interrupt get the raising token;
+Subject: [PATCH 24/25] Token reads in the interrupt get the raising token;
  optional token latency
 
 With draw-sync lag on, the SDK's token interrupt handler read a lagged token, and a game
@@ -5396,6 +5396,87 @@ index 0231d4d..84a2e14 100644
  
  // Texture copies a game's CPU reads. An EFB copy is made on the GPU and never reaches RAM,
  // which is all a game drawing with it needs; one that copies the frame out and then moves
+-- 
+2.56.1.windows.1
+
+
+From 28bc1434d71b37d181350cee4a2ea80cfa1f284e Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sun, 13 Dec 2026 02:25:57 +0100
+Subject: [PATCH 25/25] Read GCN_CATCHUP, GCN_GUARD and GCN_MTXLOG on first
+ use, not at static init
+
+A homebrew loader hands the program its environment from main, so a setting read
+during static initialisation never saw it (GCN_CATCHUP=0 did nothing on the Switch).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ runtime/cpu.cpp     | 9 +++++++--
+ runtime/gx/xf.cpp   | 6 +++++-
+ runtime/threads.cpp | 6 +++++-
+ 3 files changed, 17 insertions(+), 4 deletions(-)
+
+diff --git a/runtime/cpu.cpp b/runtime/cpu.cpp
+index 89389c2..e014fbe 100644
+--- a/runtime/cpu.cpp
++++ b/runtime/cpu.cpp
+@@ -551,7 +551,12 @@ static void clock_log() {
+ // its own, so a replay is still exact. GCN_CATCHUP=0 keeps the slow-motion behaviour. A
+ // host more than kForgiveNs behind is re-anchored as it always was: a stall that size
+ // is a load or a shader build, not a frame to make up.
+-static const bool g_catchup = !(getenv("GCN_CATCHUP") && atoi(getenv("GCN_CATCHUP")) == 0);
++// Read on first use, not at static initialisation: a platform that hands the program its
++// environment from main (a homebrew loader's arguments) has none set before it.
++static bool catchup_on() {
++    static const bool on = !(getenv("GCN_CATCHUP") && atoi(getenv("GCN_CATCHUP")) == 0);
++    return on;
++}
+ static constexpr int64_t kCatchupNs = 4000000;
+ static constexpr int64_t kForgiveNs = 100000000;
+ 
+@@ -578,7 +583,7 @@ void clock_pace() {
+         std::this_thread::sleep_for(std::chrono::nanoseconds(ahead));
+     } else if (ahead < -kForgiveNs) {
+         g_pace_offset_ns += ahead;  // too far behind: re-anchor
+-    } else if (ahead < -kCatchupNs && g_catchup && !input_replay_active()) {
++    } else if (ahead < -kCatchupNs && catchup_on() && !input_replay_active()) {
+         const double ticks = (double)-ahead * (TB_FREQ / 1e9) * g_time_scale;
+         const uint64_t edges = (uint64_t)((ticks + g_ticks_per_edge - 1) / g_ticks_per_edge);
+         input_log_jump(g_vcount, edges);
+diff --git a/runtime/gx/xf.cpp b/runtime/gx/xf.cpp
+index a4e50a3..762be1d 100644
+--- a/runtime/gx/xf.cpp
++++ b/runtime/gx/xf.cpp
+@@ -155,7 +155,11 @@ void draw_tag_reached(uint8_t tag) {
+ }
+ 
+ // GCN_MTXLOG=<n> dumps the nth presented frame's draws; see draw_impl.
+-static const uint32_t g_mtxlog = getenv("GCN_MTXLOG") ? (uint32_t)atoi(getenv("GCN_MTXLOG")) : 0;
++static uint32_t mtxlog_at() {  // on first use: see catchup_on in cpu.cpp
++    static const uint32_t f = getenv("GCN_MTXLOG") ? (uint32_t)atoi(getenv("GCN_MTXLOG")) : 0;
++    return f;
++}
++#define g_mtxlog mtxlog_at()
+ static uint32_t g_mtx_draw;
+ // Whether this is the frame GCN_MTXLOG dumps.
+ static bool mtxlog_frame() { return g_mtxlog && g_frame_counter == g_mtxlog; }
+diff --git a/runtime/threads.cpp b/runtime/threads.cpp
+index 9327a51..a0c5608 100644
+--- a/runtime/threads.cpp
++++ b/runtime/threads.cpp
+@@ -517,7 +517,11 @@ void debug_set_guest_check(GuestCheck fn) { g_guest_check = fn; }
+ 
+ void debug_dump_threads();
+ 
+-static const uint32_t g_guard = getenv("GCN_GUARD") ? (uint32_t)strtoul(getenv("GCN_GUARD"), nullptr, 16) : 0;
++static uint32_t guard_addr() {  // on first use: see catchup_on in cpu.cpp
++    static const uint32_t a = getenv("GCN_GUARD") ? (uint32_t)strtoul(getenv("GCN_GUARD"), nullptr, 16) : 0;
++    return a;
++}
++#define g_guard guard_addr()
+ static uint32_t g_guard_last;
+ static bool g_guard_have;
+ 
 -- 
 2.56.1.windows.1
 
