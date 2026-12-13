@@ -34,7 +34,10 @@ case "${SWITCH_CLANG:-}" in
   0) SWITCH_CMAKE_ARGS="${SWITCH_CMAKE_ARGS:-} -DGCN_RECOMP_C_LAUNCHER=" ;;
 esac
 
+# The translator's own switches (GCN_RECOMP_*) carry into the container.
+RECOMP_ENV="$(env | { grep '^GCN_RECOMP_[A-Z_]*=[A-Za-z0-9_.-]*$' || true; } | sed 's/^/export /')"
 INNER='set -e
+'"$RECOMP_ENV"'
 '"$CLANG_SETUP"'cmake -S /src -B /src/build-switch -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DCMAKE_BUILD_TYPE=Release \
   "-DGAME_ISO=/iso/'"$ISO_NAME"'" '"${SWITCH_CMAKE_ARGS:-}"'
