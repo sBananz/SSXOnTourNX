@@ -19,6 +19,12 @@ gcn_add_game(
   SYMBOLS ${CMAKE_SOURCE_DIR}/analysis/symbols.txt
   TABLES ${CMAKE_SOURCE_DIR}/recomp
   FPS 30
+  # It steps a fixed amount per frame, so a clock that jumps to catch up only makes a
+  # late frame miss a whole retrace (22 fps in a race on the Switch, against 28 without).
+  NO_CATCHUP
+  # Its token interrupt handler waited for the front end at every token (~3 ms a frame on
+  # the Switch); delivered 8 ms after the write, the front end has nearly always passed it.
+  TOKEN_DELAY_US 8000
   # Nintendo's labels, not the GameCube's positions: the Switch's A is the pad's A. The
   # four grabs are on the shoulders: ZL is the pad's Z, ZR presses L and R together (the
   # game's fourth grab); the riding layout itself is in tools/disc_files.py.
