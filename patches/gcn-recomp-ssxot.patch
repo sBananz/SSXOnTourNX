@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/35] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/36] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/35] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/36] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/35] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/36] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/35] Switch: fix the first hardware boot
+Subject: [PATCH 04/36] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/35] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/36] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/35] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/36] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/35] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/36] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/35] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/36] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/35] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/36] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/35] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/36] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/35] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/36] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/35] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/36] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/35] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/36] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/35] CR fields and XER[SO] in locals
+Subject: [PATCH 14/36] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/35] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/36] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/35] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/36] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/35] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/36] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4288,7 +4288,7 @@ index 7645d76..d91dda4 100644
 From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 17:56:35 +0100
-Subject: [PATCH 18/35] Force-inline the remaining load/store helpers (LDS16,
+Subject: [PATCH 18/36] Force-inline the remaining load/store helpers (LDS16,
  LDF32, STF32, byte-reversed)
 
 GCC had left out-of-line copies of these in a few dozen of the generated files.
@@ -4347,7 +4347,7 @@ index 22d1973..9497b18 100644
 From 958e7dc00468731ea05a9e6fc5845d42c52ef5b8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 20:58:11 +0100
-Subject: [PATCH 19/35] Unmasked RAM access through x28; module check compared
+Subject: [PATCH 19/36] Unmasked RAM access through x28; module check compared
  whole only after RAM changes
 
 - GCN_MEM_REG: x28 holds g_mem less 0x80000000, so a guest address in 0x80000000-
@@ -4532,7 +4532,7 @@ index d91dda4..c108d2a 100644
 From 9ace04c25061a4fd2f1204038b2791da970b233e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 21:17:10 +0100
-Subject: [PATCH 20/35] GCN_RECOMP_C_LAUNCHER: run the generated code's
+Subject: [PATCH 20/36] GCN_RECOMP_C_LAUNCHER: run the generated code's
  compiler through a launcher
 
 For compiling the generated code with another compiler than the runtime's.
@@ -4568,7 +4568,7 @@ index bd31779..c429a3b 100644
 From 405dbc8e30f81ce0f63660f5a10491f715602ce8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 22:55:22 +0100
-Subject: [PATCH 21/35] Locals: volatile-only reload after ABI-keeping calls,
+Subject: [PATCH 21/36] Locals: volatile-only reload after ABI-keeping calls,
  write back only changed registers
 
 After a guest call, r1, r14-r31, f14-f31 and cr2-cr4 are kept: the ABI has the callee
@@ -4906,7 +4906,7 @@ index c108d2a..fb9d605 100644
 From a83c4fa9859ea08489efbdc94f764757c93825b3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:39:38 +0100
-Subject: [PATCH 22/35] Diagnostics: per-thread CPU time beside baton hold,
+Subject: [PATCH 22/36] Diagnostics: per-thread CPU time beside baton hold,
  guest call-stack sampler; 2 MB guest RAM on Switch
 
 GCN_SWITCHLOG shows the CPU time each guest thread ran while holding the baton
@@ -5140,7 +5140,7 @@ index fb9d605..9327a51 100644
 From fd8db2aa33861befdc547616699b2c70f2ec7046 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:48:14 +0100
-Subject: [PATCH 23/35] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
+Subject: [PATCH 23/36] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
  GPU a frame behind
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5225,7 +5225,7 @@ index 2c1bab2..1feaec9 100644
 From e367cc4b17b806334e582ba1af24012204d281c9 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 01:20:03 +0100
-Subject: [PATCH 24/35] Token reads in the interrupt get the raising token;
+Subject: [PATCH 24/36] Token reads in the interrupt get the raising token;
  optional token latency
 
 With draw-sync lag on, the SDK's token interrupt handler read a lagged token, and a game
@@ -5403,7 +5403,7 @@ index 0231d4d..84a2e14 100644
 From 28bc1434d71b37d181350cee4a2ea80cfa1f284e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 02:25:57 +0100
-Subject: [PATCH 25/35] Read GCN_CATCHUP, GCN_GUARD and GCN_MTXLOG on first
+Subject: [PATCH 25/36] Read GCN_CATCHUP, GCN_GUARD and GCN_MTXLOG on first
  use, not at static init
 
 A homebrew loader hands the program its environment from main, so a setting read
@@ -5484,7 +5484,7 @@ index 9327a51..a0c5608 100644
 From dbf382efd8c69fce61e3d194ad17044e7b46427e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 02:37:32 +0100
-Subject: [PATCH 26/35] Game options NO_CATCHUP and TOKEN_DELAY_US
+Subject: [PATCH 26/36] Game options NO_CATCHUP and TOKEN_DELAY_US
 
 A game stepping a fixed amount per frame gains nothing from the clock catching up: the
 jump makes a slightly long frame miss a whole retrace, and the sound owed arrives in a
@@ -5608,7 +5608,7 @@ index 6708e2d..f4ed67f 100644
 From 6d1a66616579bc9ebfeed839a405fb503002fdff Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 03:03:44 +0100
-Subject: [PATCH 27/35] Indirect lookups use the coordinate's own scale; snap
+Subject: [PATCH 27/36] Indirect lookups use the coordinate's own scale; snap
  point-sampled maps
 
 An indirect stage reads its map at the coordinate scaled by SU_SSIZE/TSIZE, not by the
@@ -5770,7 +5770,7 @@ index 6cc4a01..9f34539 100644
 From a4a71b0845fea94d419dd1efdcda8144c455f0d7 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 03:15:03 +0100
-Subject: [PATCH 28/35] Integer psq formats inline on the locals
+Subject: [PATCH 28/36] Integer psq formats inline on the locals
 
 Quantised loads and stores of u8/u16/s8/s16 called out of line, writing every live
 register back first, in loops made of nothing else (a movie decoder's pixel work). Now
@@ -5855,7 +5855,7 @@ index d5343bc..66dd4c3 100644
 From 47e3b694ae5ad96c17b2adf987d8c52e54901da0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 19:37:33 +0100
-Subject: [PATCH 29/35] AX stats: host time per frame of the command lists;
+Subject: [PATCH 29/36] AX stats: host time per frame of the command lists;
  GCN_AXSTATS read on first use
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5930,7 +5930,7 @@ index a638a8f..8711000 100644
 From 89f59a83348f4bc51b6a5c83f356d94c11c0f9d1 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 20:10:33 +0100
-Subject: [PATCH 30/35] Profile-guided optimisation of the generated code
+Subject: [PATCH 30/36] Profile-guided optimisation of the generated code
  (GCN_RECOMP_PGO_GEN/USE); replays keep the console awake
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -6083,7 +6083,7 @@ index b2d36a1..c8b6649 100644
 From f0e30ab61cb3268c5ff15989e969415e3abd6609 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 20:17:04 +0100
-Subject: [PATCH 31/35] AX: parameter blocks and buffers moved in one piece,
+Subject: [PATCH 31/36] AX: parameter blocks and buffers moved in one piece,
  decoder state in locals, silent sends skipped
 
 The mixer's host time falls from 8.8 to 5.1 us a 5 ms frame on a race replay; the audio
@@ -6375,7 +6375,7 @@ index 8711000..5f07d8c 100644
 From 3293756ed96e3c6220b787c5bd2af9d448bff37f Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Mon, 14 Dec 2026 01:27:21 +0100
-Subject: [PATCH 32/35] PGO use: a profile that no longer matches a function
+Subject: [PATCH 32/36] PGO use: a profile that no longer matches a function
  warns instead of failing the build
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -6403,7 +6403,7 @@ index 012b0cc..1674a5f 100644
 From bc30db39a829a7d761e0fb887d1c1b41dd54e39e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Mon, 14 Dec 2026 01:54:06 +0100
-Subject: [PATCH 33/35] GX front end: chunks handed over through lock-free
+Subject: [PATCH 33/36] GX front end: chunks handed over through lock-free
  rings; the mutex only for waiting
 
 On the Switch, a contended mutex is a kernel wait and a wake-up, and with the queue under
@@ -6592,7 +6592,7 @@ index 82d1f3a..b93896a 100644
 From 3ab9b90c0967a72deab925297371eeaff9705640 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Mon, 14 Dec 2026 18:06:08 +0100
-Subject: [PATCH 34/35] PGO covers the runtime's graphics and hardware models;
+Subject: [PATCH 34/36] PGO covers the runtime's graphics and hardware models;
  GCN_EXIT_AT_FRAME
 
 The GX front end, the vertex transform and the audio mixer take the same profile as
@@ -6739,7 +6739,7 @@ index e1b0fe3..678bfd4 100644
 From fcbb3b8381ab28d48dbe5934f4382f108d2300b6 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 00:12:20 +0100
-Subject: [PATCH 35/35] Switch: guest memory reservation falls back to page
+Subject: [PATCH 35/36] Switch: guest memory reservation falls back to page
  alignment
 
 The reservation took only a 2 MB aligned spot. A thread stack libnx placed at random could
@@ -6800,6 +6800,377 @@ index fe9de6c..96e7c37 100644
      }
      virtmemUnlock();
      if (!found)
+-- 
+2.56.1.windows.1
+
+
+From f915a1e3c0abe7f50a2a124e47ea2a61af020aba Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Tue, 15 Dec 2026 00:29:37 +0100
+Subject: [PATCH 36/36] Fractional internal scale (--scale=1.5)
+
+The EFB's internal scale is a float. Rectangles in EFB pixels (scissor, copies, clears,
+XFB strips) are scaled edge by edge with rounding so neighbours still meet, and a copy's
+write-back takes each texel from the sample its centre falls in, which at a whole scale
+is the same sample as before: scale 2 renders byte-identical frames. On a GPU-bound
+console 1.5 runs nearly as fast as 1 (a race: scale 2 31.0 fps, 1.5 32.9, 1 33.6).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ docs/diagnostics.md      |  2 +-
+ docs/graphics.md         |  7 ++++
+ runtime/gx/render_gl.cpp | 82 ++++++++++++++++++++++------------------
+ runtime/gx/render_gl.h   |  4 +-
+ runtime/main.cpp         |  4 +-
+ 5 files changed, 57 insertions(+), 42 deletions(-)
+
+diff --git a/docs/diagnostics.md b/docs/diagnostics.md
+index 44a50a4..b83e6d1 100644
+--- a/docs/diagnostics.md
++++ b/docs/diagnostics.md
+@@ -192,7 +192,7 @@ A game built with `ANDROID_PACKAGE` has two device-side tools besides the app.
+ 
+ `<game>_egl` is the GL ES renderer on a headless EGL pbuffer, run over `adb shell` from a
+ directory holding the image (`game.iso` or `game.ciso`). `--dump-dir`/`--dump-every`,
+-`--seconds=N`, `--frames=N` and `--scale=N` work as on the desktop. `--eye` renders through
++`--seconds=N`, `--frames=N` and `--scale=N` (fractional too, e.g. 1.5) work as on the desktop. `--eye` renders through
+ the stereo path instead, with the VR settings the headset uses (the game's defaults, then
+ `./vr.txt` if present): `--eyes=2` renders both eyes, `--eye-size=WxH` and `--msaa=N` match
+ the headset's target, `--eye-yaw=deg`/`--eye-pitch=deg` turn the head (dump at two yaws:
+diff --git a/docs/graphics.md b/docs/graphics.md
+index f4b3df6..ec27bd9 100644
+--- a/docs/graphics.md
++++ b/docs/graphics.md
+@@ -491,6 +491,13 @@ about twice theater's; the eye path is not involved, so the panel keeps the comp
+ reprojection. `GCN_THEATER_STEREO=<metres>` runs it on the desktop and in the harness,
+ with the frame dumps in `_l`/`_r` pairs.
+ 
++The internal scale need not be whole: `--scale=1.5` renders the 640x528 EFB at 960x792.
++Every rectangle in EFB pixels (scissor, copy source and destination, clear, XFB strip) is
++scaled edge by edge with rounding, so neighbouring rectangles still meet; a copy's texels
++read back for the guest are taken from the sample their centre falls in, which at a whole
++scale is the sample it always was (scale 2 renders byte-identical frames). On a GPU-bound
++console a fractional scale sits between the two whole ones: 1.5 cost little more than 1.
++
+ A frontend that gives its views different internal scales (`stereo_scale`, `theater_scale`)
+ changes the EFB's size on the first frame of the new view. `render_set_internal_scale`
+ blits the old contents into the new targets. A console frame starts from what the last
+diff --git a/runtime/gx/render_gl.cpp b/runtime/gx/render_gl.cpp
+index 1176efc..818d11d 100644
+--- a/runtime/gx/render_gl.cpp
++++ b/runtime/gx/render_gl.cpp
+@@ -92,8 +92,13 @@ struct Program {
+     mutable UniformShadow shadow;
+ };
+ 
+-// Samples kept per hardware pixel, in each axis. See render_set_internal_scale.
+-static int g_scale = 2;
++// Samples kept per hardware pixel, in each axis; need not be whole (1.5 renders a 640x528
++// EFB at 960x792). See render_set_internal_scale.
++static float g_scale = 2;
++// A length or position in EFB pixels, in the internal framebuffers' pixels. Rounded, so a
++// rectangle scaled edge by edge (S(x1) - S(x0) for its width) meets its neighbours exactly.
++static inline int S(double v) { return (int)lround(v * g_scale); }
++static inline int S_at(double v, float scale) { return (int)lround(v * scale); }
+ 
+ // VR eye state. When active, perspective batches are re-projected for the eye and the
+ // orthographic ones (the 2D HUD) are painted on a frame standing out in front of the
+@@ -1009,10 +1014,10 @@ out vec4 o;
+ void main() { o = vec4(texture(u_src, vec2(v_uv.x, 1.0 - v_uv.y)).rgb, 1.0); }
+ )";
+ 
+-void render_init(int internal_scale) {
+-    g_scale = internal_scale < 1 ? 1
+-                                 : (internal_scale > kMaxInternalScale ? kMaxInternalScale
+-                                                                       : internal_scale);
++void render_init(float internal_scale) {
++    g_scale = !(internal_scale >= 1) ? 1.0f
++                                     : (internal_scale > kMaxInternalScale ? (float)kMaxInternalScale
++                                                                           : internal_scale);
+     const std::string vs_src = gen_vertex_shader();
+ #ifdef GCN_GL_ES
+     {
+@@ -1077,14 +1082,14 @@ void render_init(int internal_scale) {
+     glGenFramebuffers(1, &g_efb_fbo);
+     glGenTextures(1, &g_efb_color);
+     glBindTexture(GL_TEXTURE_2D, g_efb_color);
+-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, EFB_W * g_scale, EFB_H * g_scale, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, S(EFB_W), S(EFB_H), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+     glGenTextures(1, &g_efb_depth);
+     glBindTexture(GL_TEXTURE_2D, g_efb_depth);
+-    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, EFB_W * g_scale, EFB_H * g_scale, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
++    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, S(EFB_W), S(EFB_H), 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+     glBindFramebuffer(GL_FRAMEBUFFER, g_efb_fbo);
+@@ -1194,11 +1199,11 @@ void render_set_window_size(int w, int h) { g_win_w = w; g_win_h = h; }
+ static void gl_state_invalidate();
+ static void uniforms_invalidate();
+ static void xfbs_drop();
+-void render_set_internal_scale(int scale) {
+-    if (scale < 1) scale = 1;
+-    if (scale > kMaxInternalScale) scale = kMaxInternalScale;
++void render_set_internal_scale(float scale) {
++    if (!(scale >= 1)) scale = 1;
++    if (scale > kMaxInternalScale) scale = (float)kMaxInternalScale;
+     if (scale == g_scale) return;
+-    const int old_scale = g_scale;
++    const float old_scale = g_scale;
+     g_scale = scale;
+     gl_state_invalidate();
+     uniforms_invalidate();
+@@ -1213,14 +1218,14 @@ void render_set_internal_scale(int scale) {
+     glActiveTexture(GL_TEXTURE0);
+     glGenTextures(1, &color);
+     glBindTexture(GL_TEXTURE_2D, color);
+-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, EFB_W * g_scale, EFB_H * g_scale, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, S(EFB_W), S(EFB_H), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+     glGenTextures(1, &depth);
+     glBindTexture(GL_TEXTURE_2D, depth);
+-    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, EFB_W * g_scale, EFB_H * g_scale, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
++    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT32F, S(EFB_W), S(EFB_H), 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+     GLuint fbo = 0;
+@@ -1234,7 +1239,7 @@ void render_set_internal_scale(int scale) {
+     glDisable(GL_SCISSOR_TEST);
+     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+     glDepthMask(GL_TRUE);
+-    const GLint ow = EFB_W * old_scale, oh = EFB_H * old_scale, nw = EFB_W * g_scale, nh = EFB_H * g_scale;
++    const GLint ow = S_at(EFB_W, old_scale), oh = S_at(EFB_H, old_scale), nw = S(EFB_W), nh = S(EFB_H);
+     glBlitFramebuffer(0, 0, ow, oh, 0, 0, nw, nh, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+     glBlitFramebuffer(0, 0, ow, oh, 0, 0, nw, nh, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+     glBindFramebuffer(GL_FRAMEBUFFER, g_efb_fbo);
+@@ -1253,14 +1258,14 @@ void render_set_internal_scale(int scale) {
+         GLuint nt = 0;
+         glGenTextures(1, &nt);
+         glBindTexture(GL_TEXTURE_2D, nt);
+-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, t.w * g_scale, t.h * g_scale, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, S(t.w), S(t.h), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+         glBindFramebuffer(GL_READ_FRAMEBUFFER, rfbo);
+         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t.tex, 0);
+         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, dfbo);
+         glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, nt, 0);
+         // Nearest for a depth copy, whose texels are packed bytes that must not be averaged.
+-        glBlitFramebuffer(0, 0, t.w * old_scale, t.h * old_scale, 0, 0, t.w * g_scale, t.h * g_scale,
++        glBlitFramebuffer(0, 0, S_at(t.w, old_scale), S_at(t.h, old_scale), 0, 0, S(t.w), S(t.h),
+                           GL_COLOR_BUFFER_BIT, t.depth ? GL_NEAREST : GL_LINEAR);
+         glDeleteTextures(1, &t.tex);
+         t.tex = nt;
+@@ -1270,7 +1275,7 @@ void render_set_internal_scale(int scale) {
+     xfbs_drop();
+     glBindFramebuffer(GL_FRAMEBUFFER, g_efb_fbo);
+     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+-        fatal("EFB framebuffer incomplete at internal scale %d", g_scale);
++        fatal("EFB framebuffer incomplete at internal scale %g", g_scale);
+ }
+ 
+ // ---------------------------------------------------------------------------
+@@ -2500,7 +2505,7 @@ static void apply_state(const PixelState& st, int prim) {
+             glDisable(GL_SCISSOR_TEST);
+         } else {
+             glEnable(GL_SCISSOR_TEST);
+-            glScissor(x0 * g_scale, (EFB_H - y1) * g_scale, (x1 - x0) * g_scale, (y1 - y0) * g_scale);
++            glScissor(S(x0), S(EFB_H - y1), S(x1) - S(x0), S(EFB_H - y0) - S(EFB_H - y1));
+         }
+     }
+     // Everything above has now been compared against bp, so it becomes the reference.
+@@ -2535,7 +2540,7 @@ static uint32_t g_present_count;
+ // two) are read back as IA8, alpha then intensity, in 4x4 tiles. A depth copy into the
+ // colour formats is not encoded.
+ static void copy_writeback(const EfbCopyCmd& c) {
+-    const uint32_t fmt = c.format & 0xF, w = c.dst_w, h = c.dst_h, s = (uint32_t)g_scale;
++    const uint32_t fmt = c.format & 0xF, w = c.dst_w, h = c.dst_h, sw = (uint32_t)S(w), sh = (uint32_t)S(h);
+     const bool one_byte = fmt == 1 || (fmt >= 7 && fmt <= 10);
+     const bool two_byte = fmt == 3 || fmt == 11 || fmt == 12;
+     const bool colour = fmt == 4 || fmt == 5 || fmt == 6;
+@@ -2549,13 +2554,16 @@ static void copy_writeback(const EfbCopyCmd& c) {
+         copy_writeback_done(c.writeback_ticket, {});
+         return;
+     }
+-    std::vector<uint8_t> px((size_t)w * s * h * s * 4);
++    std::vector<uint8_t> px((size_t)sw * sh * 4);
+     glPixelStorei(GL_PACK_ALIGNMENT, 4);
+-    glReadPixels(0, 0, (GLsizei)(w * s), (GLsizei)(h * s), GL_RGBA, GL_UNSIGNED_BYTE, px.data());
++    glReadPixels(0, 0, (GLsizei)sw, (GLsizei)sh, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
++    // Each texel from the sample its centre falls in (at a whole scale, the one right and
++    // below of the centre, as before).
+     auto at = [&](uint32_t x, uint32_t y) {
+         x = std::min(x, w - 1);
+         y = std::min(y, h - 1);
+-        return &px[(((size_t)y * s + s / 2) * w * s + (size_t)x * s + s / 2) * 4];
++        const size_t sx = std::min((uint32_t)((x + 0.5) * g_scale), sw - 1), sy = std::min((uint32_t)((y + 0.5) * g_scale), sh - 1);
++        return &px[(sy * sw + sx) * 4];
+     };
+     std::vector<uint8_t> encoded(bytes);
+     uint8_t* out = encoded.data();
+@@ -2610,7 +2618,7 @@ static void do_efb_copy(const EfbCopyCmd& c) {
+             glGenTextures(1, &t.tex);
+             t.w = c.dst_w; t.h = c.dst_h; t.levels = 1; t.efb = true;
+             glBindTexture(GL_TEXTURE_2D, t.tex);
+-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, c.dst_w * g_scale, c.dst_h * g_scale, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, S(c.dst_w), S(c.dst_h), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+         }
+         t.last_used = g_render_frame;
+@@ -2619,7 +2627,7 @@ static void do_efb_copy(const EfbCopyCmd& c) {
+         t.depth = c.depth;
+         glBindFramebuffer(GL_FRAMEBUFFER, g_copy_fbo);
+         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t.tex, 0);
+-        glViewport(0, 0, c.dst_w * g_scale, c.dst_h * g_scale);
++        glViewport(0, 0, S(c.dst_w), S(c.dst_h));
+         glUseProgram(g_copy_prog);
+         glActiveTexture(GL_TEXTURE0);
+         glBindTexture(GL_TEXTURE_2D, g_efb_color);
+@@ -2654,7 +2662,7 @@ static void do_efb_copy(const EfbCopyCmd& c) {
+             (void)size_parsed;
+             const bool by_size = size_w && c.dst_w == size_w && c.dst_h == size_h;
+             if (copydump && (by_size || (copydump_frame && g_present_count + 1 == copydump_frame))) {
+-                const int w = c.dst_w * g_scale, h = c.dst_h * g_scale;
++                const int w = S(c.dst_w), h = S(c.dst_h);
+                 std::vector<uint8_t> px((size_t)w * h * 4), out((size_t)w * h * 4);
+                 glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+                 char path[512];
+@@ -2682,7 +2690,7 @@ static void do_efb_copy(const EfbCopyCmd& c) {
+     if (c.clear) {
+         glBindFramebuffer(GL_FRAMEBUFFER, g_efb_fbo);
+         glEnable(GL_SCISSOR_TEST);
+-        glScissor(c.src_x * g_scale, (EFB_H - c.src_y - c.src_h) * g_scale, c.src_w * g_scale, c.src_h * g_scale);
++        glScissor(S(c.src_x), S(EFB_H - c.src_y - c.src_h), S(c.src_x + c.src_w) - S(c.src_x), S(EFB_H - c.src_y) - S(EFB_H - c.src_y - c.src_h));
+         GLbitfield bits = 0;
+         glColorMask(c.clear_color, c.clear_color, c.clear_color, c.clear_alpha);
+         if (c.clear_color || c.clear_alpha) bits |= GL_COLOR_BUFFER_BIT;
+@@ -2703,10 +2711,10 @@ static bool g_pair_second = false;
+ static const char* g_dump_suffix = "";
+ 
+ static void dump_efb(const EfbCopyCmd& c) {
+-    int w = c.src_w * g_scale, h = c.src_h * g_scale;
++    int w = S(c.src_x + c.src_w) - S(c.src_x), h = S(EFB_H - c.src_y) - S(EFB_H - c.src_y - c.src_h);
+     std::vector<uint8_t> px((size_t)w * h * 4), flipped((size_t)w * h * 4);
+     glBindFramebuffer(GL_READ_FRAMEBUFFER, g_efb_fbo);
+-    glReadPixels(c.src_x * g_scale, (EFB_H - c.src_y - c.src_h) * g_scale, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
++    glReadPixels(S(c.src_x), S(EFB_H - c.src_y - c.src_h), w, h, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+     for (int y = 0; y < h; y++) {
+         memcpy(&flipped[(size_t)y * w * 4], &px[(size_t)(h - 1 - y) * w * 4], (size_t)w * 4);
+         for (int x = 0; x < w; x++) flipped[((size_t)y * w + x) * 4 + 3] = 255;
+@@ -2791,7 +2799,7 @@ static Xfb& xfb_for(uint32_t dest, uint32_t w, uint32_t stride, uint32_t h) {
+     x.h = h;
+     glGenTextures(1, &x.tex);
+     glBindTexture(GL_TEXTURE_2D, x.tex);
+-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (GLsizei)(w * g_scale), (GLsizei)(h * g_scale), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (GLsizei)S(w), (GLsizei)S(h), 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+     glGenFramebuffers(1, &x.fbo);
+@@ -2806,7 +2814,7 @@ static Xfb& xfb_for(uint32_t dest, uint32_t w, uint32_t stride, uint32_t h) {
+ }
+ 
+ static void dump_xfb(const Xfb& x, uint32_t w) {
+-    int pw = w * g_scale, ph = x.h * g_scale;
++    int pw = S(w), ph = S(x.h);
+     std::vector<uint8_t> px((size_t)pw * ph * 4), flipped((size_t)pw * ph * 4);
+     glBindFramebuffer(GL_READ_FRAMEBUFFER, x.fbo);
+     glReadPixels(0, 0, pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+@@ -2830,8 +2838,8 @@ static Xfb* xfb_write(const EfbCopyCmd& c) {
+     glBindFramebuffer(GL_READ_FRAMEBUFFER, g_efb_fbo);
+     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, x.fbo);
+     glDisable(GL_SCISSOR_TEST);
+-    glBlitFramebuffer(c.src_x * g_scale, (EFB_H - c.src_y - c.src_h) * g_scale, (c.src_x + c.src_w) * g_scale, (EFB_H - c.src_y) * g_scale,
+-                      0, (h - row0 - rows) * g_scale, c.dst_w * g_scale, (h - row0) * g_scale, GL_COLOR_BUFFER_BIT, GL_NEAREST);
++    glBlitFramebuffer(S(c.src_x), S(EFB_H - c.src_y - c.src_h), S(c.src_x + c.src_w), S(EFB_H - c.src_y),
++                      0, S(h - row0 - rows), S(c.dst_w), S(h - row0), GL_COLOR_BUFFER_BIT, GL_NEAREST);
+     for (uint32_t r = row0; r < row0 + rows; r++)
+         if (!x.written[r]) { x.written[r] = 1; x.written_rows++; }
+     if (x.written_rows < h) return nullptr;
+@@ -4195,7 +4203,7 @@ static bool execute_batch(Batch& b, bool do_present, const std::vector<uint8_t>*
+         ms_vbo = frametime_on() ? ms_since(t_start) - ms_tex : 0.0;
+     }
+     glBindFramebuffer(GL_FRAMEBUFFER, g_efb_fbo);
+-    glViewport(0, 0, EFB_W * g_scale, EFB_H * g_scale);
++    glViewport(0, 0, S(EFB_W), S(EFB_H));
+     glBindVertexArray(g_vao);
+     uint32_t n_apply = 0;
+     note_fullscreen_copies(b);
+@@ -4492,7 +4500,7 @@ static bool execute_batch(Batch& b, bool do_present, const std::vector<uint8_t>*
+                     glFinish();
+                     for (size_t pi = 0; pi < probes.size(); pi++) {
+                         uint8_t px[4] = {0, 0, 0, 0};
+-                        const int gx = probes[pi].first * g_scale, gy = (EFB_H - 1 - probes[pi].second) * g_scale;
++                        const int gx = (int)(probes[pi].first * g_scale), gy = (int)((EFB_H - 1 - probes[pi].second) * g_scale);
+                         glReadPixels(gx, gy, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+                         float depth = -1.0f;
+                         glReadPixels(gx, gy, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
+@@ -4517,7 +4525,7 @@ static bool execute_batch(Batch& b, bool do_present, const std::vector<uint8_t>*
+                         c.copy.src_x, c.copy.src_y, c.copy.dest, c.copy.tex_id, c.copy.format, c.copy.to_xfb ? " (display)" : "");
+             do_efb_copy(c.copy);
+             if (frametime_on()) ms_copy += ms_since(t_copy);
+-            glViewport(0, 0, EFB_W * g_scale, EFB_H * g_scale);
++            glViewport(0, 0, S(EFB_W), S(EFB_H));
+             cur_state = UINT32_MAX;
+             gl_state_invalidate();
+             break;
+@@ -4526,7 +4534,7 @@ static bool execute_batch(Batch& b, bool do_present, const std::vector<uint8_t>*
+             if (do_present) present(c.copy);
+             presented = true;
+             glBindFramebuffer(GL_FRAMEBUFFER, g_efb_fbo);
+-            glViewport(0, 0, EFB_W * g_scale, EFB_H * g_scale);
++            glViewport(0, 0, S(EFB_W), S(EFB_H));
+             cur_state = UINT32_MAX;
+             gl_state_invalidate();
+             break;
+diff --git a/runtime/gx/render_gl.h b/runtime/gx/render_gl.h
+index c9ceaf3..0a6caad 100644
+--- a/runtime/gx/render_gl.h
++++ b/runtime/gx/render_gl.h
+@@ -12,7 +12,7 @@ constexpr int kMaxInternalScale = 8;
+ // all before the game starts instead of at the moment each is first needed. Set before
+ // render_init; nullptr (the default) builds every shader on first use.
+ void render_set_shader_cache(const char* path);
+-void render_init(int internal_scale);
++void render_init(float internal_scale);
+ 
+ // Building a large cache takes a while -- after a change to the shaders every program is
+ // compiled again, 6,000 of them in 25 s on a Quest 3 -- and a frontend that must keep
+@@ -48,7 +48,7 @@ bool render_shader_cache_compiling();
+ 
+ // Re-scale the EFB between frames. Call only when a whole frame is about to be drawn:
+ // it discards the EFB's contents and every texture an EFB copy has produced.
+-void render_set_internal_scale(int scale);
++void render_set_internal_scale(float scale);
+ 
+ void render_set_window_size(int w, int h);
+ 
+diff --git a/runtime/main.cpp b/runtime/main.cpp
+index 678bfd4..bece1e2 100644
+--- a/runtime/main.cpp
++++ b/runtime/main.cpp
+@@ -372,7 +372,7 @@ int main(int argc, char** argv) {
+     bool test_ffb = false;
+     // --telemetry[=host:port]: the game's motion to a motion platform (telemetry.h).
+     const char* telemetry_to = getenv("GCN_TELEMETRY");
+-    int scale = 2;
++    float scale = 2;
+     for (int i = 1; i < argc; i++) {
+         if (!strcmp(argv[i], "--log-all")) for (auto& e : g_log_enabled) e = true;
+         else if (!strncmp(argv[i], "--env=", 6)) {}  // applied by plat_early_init where there is no environment
+@@ -398,7 +398,7 @@ int main(int argc, char** argv) {
+         else if (!strcmp(argv[i], "--hidden")) hidden = true;
+         else if (!strcmp(argv[i], "--fast")) fast = true;
+         else if (!strcmp(argv[i], "--cull-swap")) gx::g_cull_swap = true;
+-        else if (!strncmp(argv[i], "--scale=", 8)) scale = atoi(argv[i] + 8);
++        else if (!strncmp(argv[i], "--scale=", 8)) scale = (float)atof(argv[i] + 8);  // 1.5 too
+         else if (!strncmp(argv[i], "--dump-dir=", 11)) gx::g_dump_dir = argv[i] + 11;
+         else if (!strncmp(argv[i], "--dump-every=", 13)) gx::g_dump_every = atoi(argv[i] + 13);
+         else if (argv[i][0] != '-') iso = argv[i];
 -- 
 2.56.1.windows.1
 
