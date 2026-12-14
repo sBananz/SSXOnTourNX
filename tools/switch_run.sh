@@ -22,7 +22,12 @@ command -v cygpath >/dev/null && WAIT="$(cygpath -w "$WAIT")"  # path conversion
 [ -n "${SWITCH_NOWAIT:-}" ] || python "$WAIT" netloader "$IP"
 # -p: relative to sdmc:/switch/, so sdmc:/switch/ssxot/ssxot.nro (so it runs from its own folder, beside rom/
 # and saves/); -s: stay up as the server the Switch's stdout/stderr connect back to (28771).
+# SWITCH_NOLOG=1: send and start it without the log server, so the game writes its log to
+# sdmc:/switch/ssxot/log.txt instead (fetch it over FTP afterwards): a run that must not
+# depend on the stream back staying up the whole time.
 export NRO_NAME="$(basename "$NRO")"
-docker run --rm -i -e NRO_NAME -p 28771:28771 -v "$(dirname "$NRO"):/nro:ro" devkitpro/devkita64 \
-  sh -c '$DEVKITPRO/tools/bin/nxlink -a "$0" -p ssxot/ssxot.nro ${1:+--args "$*"} -s "/nro/$NRO_NAME"' "$IP" "$@" \
+SERVE=-s; [ -n "${SWITCH_NOLOG:-}" ] && SERVE=
+export SERVE
+docker run --rm -i -e NRO_NAME -e SERVE -p 28771:28771 -v "$(dirname "$NRO"):/nro:ro" devkitpro/devkita64 \
+  sh -c '$DEVKITPRO/tools/bin/nxlink -a "$0" -p ssxot/ssxot.nro ${1:+--args "$*"} $SERVE "/nro/$NRO_NAME"' "$IP" "$@" \
   2>&1 | tee "$ROOT/build-switch/switch.log" "$ROOT/build-switch/switch-$(date +%Y%m%d-%H%M%S).log"

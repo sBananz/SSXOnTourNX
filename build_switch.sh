@@ -34,6 +34,23 @@ case "${SWITCH_CLANG:-}" in
   0) SWITCH_CMAKE_ARGS="${SWITCH_CMAKE_ARGS:-} -DGCN_RECOMP_C_LAUNCHER=" ;;
 esac
 
+# Profile-guided optimisation of the generated code (gcn-recomp docs/diagnostics.md): with
+# a profile in build-switch/pgo (.gcda files from an instrumented build's race replay),
+# the build uses it -- the race's main thread did 13% less work (28 -> 24.4 ms a frame).
+# SWITCH_PGO=0 builds without; SWITCH_PGO=gen builds the instrumented one, which writes
+# to sdmc:/switch/ssxot/pgo (create it, empty) as a replay with GCN_EXIT_AFTER_REPLAY
+# quits. Both settings are passed every time, so none stays behind in the CMake cache.
+case "${SWITCH_PGO:-}" in
+  gen) PGO_ARGS="-DGCN_RECOMP_PGO_GEN=sdmc:/switch/ssxot/pgo -DGCN_RECOMP_PGO_USE=" ;;
+  0)   PGO_ARGS="-DGCN_RECOMP_PGO_GEN= -DGCN_RECOMP_PGO_USE=" ;;
+  *)   if ls "$ROOT"/build-switch/pgo/*.gcda >/dev/null 2>&1; then
+         PGO_ARGS="-DGCN_RECOMP_PGO_GEN= -DGCN_RECOMP_PGO_USE=/src/build-switch/pgo"; echo "using the profile in build-switch/pgo"
+       else
+         PGO_ARGS="-DGCN_RECOMP_PGO_GEN= -DGCN_RECOMP_PGO_USE="
+       fi ;;
+esac
+SWITCH_CMAKE_ARGS="${SWITCH_CMAKE_ARGS:-} $PGO_ARGS"
+
 # The translator's own switches (GCN_RECOMP_*) carry into the container.
 RECOMP_ENV="$(env | { grep '^GCN_RECOMP_[A-Z_]*=[A-Za-z0-9_.-]*$' || true; } | sed 's/^/export /')"
 INNER='set -e
