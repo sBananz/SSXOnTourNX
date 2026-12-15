@@ -5,3 +5,5 @@ OSReport
 OSPanic
 OSResetSystem
 sqrtf try
+# The movie decoder's residual add, natively (src/hle_movie.cpp)
+MovieAddResidualU8 try

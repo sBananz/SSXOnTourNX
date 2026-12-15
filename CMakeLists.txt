@@ -35,7 +35,9 @@ gcn_add_game(
   PAD_MAP "east=A,south=B,north=X,west=Y,lb=L,rb=R,lt=Z,rt=L+R,back=X"
   # The audio banks carry native code the game loads at run time: tools/abk_modules.py
   # appends each distinct bank's code at canonical addresses (gcn-recomp docs/modules.md).
-  DOL_FIXUP ${CMAKE_SOURCE_DIR}/tools/abk_modules.py)
+  DOL_FIXUP ${CMAKE_SOURCE_DIR}/tools/abk_modules.py
+  # A native version of the movie decoder's residual add (recomp/hle.txt).
+  SOURCES ${CMAKE_SOURCE_DIR}/src/hle_movie.cpp)
 
 # Nintendo Switch: the same executable, packaged as a homebrew .nro (build_switch.sh).
 if(NINTENDO_SWITCH)
