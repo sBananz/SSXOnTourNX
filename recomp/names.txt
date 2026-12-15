@@ -13,3 +13,6 @@
 80319730 sqrtf
 # The movie decoder's residual add (natively in src/hle_movie.cpp)
 80355FA0 MovieAddResidualU8
+80355FFC MovieAddResidualS16
+8035679C MovieFilterBlock
+80356820 MovieFilterBlock2D
