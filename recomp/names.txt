@@ -16,3 +16,4 @@
 80355FFC MovieAddResidualS16
 8035679C MovieFilterBlock
 80356820 MovieFilterBlock2D
+80356058 MovieIdct

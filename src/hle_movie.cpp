@@ -328,3 +328,179 @@ extern "C" int hle_try_MovieFilterBlock2D(CPU* c) {
     g_vcount += 15;
     return 1;
 }
+
+// ---------------------------------------------------------------------------------------
+// fn_80356058: the decoder's 8x8 inverse DCT, r3 the coefficients and r4 the dequantisation
+// table (both s16, read in zigzag order), r5 the output block (64 s16). Four passes of two
+// rows each: dequantise (ps_mul), the butterfly (fn_803561D8), stored transposed; then four
+// of two columns each, the butterfly again with the DC bias f0 added; then every value
+// shifted right by 4. All of it with paired singles through GQR5 (s16) and constants from a
+// table (GQR0, floats). 12% of the Switch's main thread in the intro, and every one of its
+// hundred-odd quantised loads and stores tested the GQR's format.
+//
+// Done here lane by lane with the guest's own operations in the guest's order -- every
+// product, sum and fused multiply-add rounded to single as the recompiled ps_ ones are --
+// so the registers it leaves are the guest's: its stack frame written (f14-f31 saved),
+// f0-f7 the constants, f8-f15 and the second halves of f16-f26 the last butterfly's,
+// r5-r11, CTR and XER[CA] as the loops leave them. 18 back-edges.
+
+namespace {
+
+constexpr uint32_t kIdctConsts = 0x803EC5C4u;
+constexpr uint32_t kIdctEdges = 3 + 15;
+
+// Byte offsets into the coefficients (and the table) of each row pass's four groups:
+// group g gives f(8+2g) = (x[o0], x[o2]) and f(9+2g) = (x[o1], x[o3]).
+constexpr uint8_t kIdctZig[4][4][4] = {
+    {{0, 2, 4, 8}, {10, 12, 14, 26}, {28, 30, 32, 52}, {54, 56, 58, 84}},
+    {{6, 16, 18, 22}, {24, 34, 36, 48}, {50, 60, 62, 80}, {82, 86, 88, 106}},
+    {{20, 38, 40, 44}, {46, 64, 66, 76}, {78, 90, 92, 102}, {104, 108, 110, 120}},
+    {{42, 68, 70, 72}, {74, 94, 96, 98}, {100, 112, 114, 116}, {118, 122, 124, 126}},
+};
+
+inline __attribute__((always_inline)) double rs(double x) { return (double)(float)x; }
+
+inline __attribute__((always_inline)) double ld_s16(uint32_t a) {
+    const uint8_t* p = ram(a);
+    return (double)(float)(int16_t)(uint16_t)(p[0] << 8 | p[1]);
+}
+
+inline __attribute__((always_inline)) void st_s16(uint32_t a, double v) {
+    const float q = (float)v * 1.0f;
+    const uint16_t h = (uint16_t)(int16_t)(int)gcn_psq_clamp(q, -32768.0f, 32767.0f);
+    uint8_t* p = ram(a);
+    p[0] = (uint8_t)(h >> 8);
+    p[1] = (uint8_t)h;
+}
+
+// fn_803561D8 on one lane of f (f1-f7 the constants, f8-f15 in and out, f16-f26 scratch).
+inline __attribute__((always_inline)) void idct_butterfly(double* f) {
+    f[16] = rs(f[1] * f[9]);
+    f[17] = rs(f[3] * f[11]);
+    f[18] = rs(f[7] * f[9]);
+    f[19] = rs(f[3] * f[13]);
+    f[16] = rs(std::fma(f[7], f[15], f[16]));
+    f[17] = rs(std::fma(f[5], f[13], f[17]));
+    f[18] = rs(-std::fma(f[1], f[15], -f[18]));
+    f[19] = rs(-std::fma(f[5], f[11], -f[19]));
+    f[20] = rs(f[16] - f[17]);
+    f[17] = rs(f[16] + f[17]);
+    f[21] = rs(f[18] - f[19]);
+    f[19] = rs(f[19] + f[19]);
+    f[16] = rs(f[4] * f[20]);
+    f[18] = rs(f[4] * f[21]);
+    f[20] = rs(f[8] + f[12]);
+    f[21] = rs(f[2] * f[10]);
+    f[22] = rs(f[8] - f[12]);
+    f[23] = rs(f[6] * f[10]);
+    f[20] = rs(f[4] * f[20]);
+    f[21] = rs(std::fma(f[6], f[14], f[21]));
+    f[22] = rs(f[4] * f[22]);
+    f[23] = rs(-std::fma(f[2], f[14], -f[23]));
+    f[24] = rs(f[20] - f[21]);
+    f[21] = rs(f[20] + f[21]);
+    f[25] = rs(f[22] + f[16]);
+    f[26] = rs(f[18] - f[23]);
+    f[22] = rs(f[22] - f[16]);
+    f[23] = rs(f[18] + f[23]);
+    f[8] = rs(f[21] + f[17]);
+    f[15] = rs(f[21] - f[17]);
+    f[9] = rs(f[25] + f[23]);
+    f[10] = rs(f[25] - f[23]);
+    f[11] = rs(f[24] + f[19]);
+    f[12] = rs(f[24] - f[19]);
+    f[13] = rs(f[22] + f[26]);
+    f[14] = rs(f[22] - f[26]);
+}
+
+}  // namespace
+
+extern "C" int hle_try_MovieIdct(CPU* c) {
+    if (g_off) return 0;
+    if (((c->gqr[0] >> 16) & 7) >= 4 || !gqr_load_is(c->gqr[5], 7) || !gqr_store_is(c->gqr[5], 7)) return 0;
+    if (g_vcount + kIdctEdges >= g_vlimit) return 0;
+    const uint32_t x = c->r[3], q = c->r[4], out = c->r[5], sp = c->r[1] - 152;
+    if (!in_ram(x, 128) || !in_ram(q, 128) || !in_ram(out, 128) || !in_ram(sp, 152) || !in_ram(kIdctConsts, 32))
+        return 0;
+
+    // The frame: the back chain, then f14-f31 (their first halves) saved.
+    {
+        uint8_t* p = ram(sp);
+        const uint32_t r1 = c->r[1];
+        p[0] = (uint8_t)(r1 >> 24); p[1] = (uint8_t)(r1 >> 16); p[2] = (uint8_t)(r1 >> 8); p[3] = (uint8_t)r1;
+        for (int i = 14; i < 32; i++) {
+            const uint64_t u = c->f[i].u;
+            uint8_t* d = p + 8 + 8 * (i - 14);
+            for (int b = 0; b < 8; b++) d[b] = (uint8_t)(u >> (56 - 8 * b));
+        }
+    }
+    double L[2][32];  // the two lanes: ps0, ps1
+    for (int i = 0; i < 32; i++) { L[0][i] = c->f[i].d; L[1][i] = c->ps1[i]; }
+    for (int i = 0; i < 8; i++) {
+        const uint8_t* p = ram(kIdctConsts + 4 * i);
+        const uint32_t v = (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+        float f;
+        memcpy(&f, &v, 4);
+        L[0][i] = L[1][i] = (double)f;
+    }
+
+    // Rows: two a pass, each lane one row; stored transposed, 16 values a pass.
+    for (int pass = 0; pass < 4; pass++) {
+        for (int g = 0; g < 4; g++) {
+            const uint8_t* o = kIdctZig[pass][g];
+            double a[4];
+            for (int k = 0; k < 4; k++) a[k] = rs(ld_s16(x + o[k]) * ld_s16(q + o[k]));
+            L[0][8 + 2 * g] = a[0]; L[1][8 + 2 * g] = a[2];
+            L[0][9 + 2 * g] = a[1]; L[1][9 + 2 * g] = a[3];
+        }
+        idct_butterfly(L[0]);
+        idct_butterfly(L[1]);
+        const uint32_t d = out + 32 * pass;
+        for (int lane = 0; lane < 2; lane++)
+            for (int i = 0; i < 8; i++) st_s16(d + 16 * lane + 2 * i, L[lane][8 + i]);
+        // ps_merge into f16-f23 for those stores: (f8,f9) (f10,f11) .. ps0s, then ps1s.
+        for (int k = 0; k < 4; k++) {
+            const double a0 = L[0][8 + 2 * k], a1 = L[0][9 + 2 * k], b0 = L[1][8 + 2 * k], b1 = L[1][9 + 2 * k];
+            L[0][16 + k] = a0; L[1][16 + k] = a1;
+            L[0][20 + k] = b0; L[1][20 + k] = b1;
+        }
+    }
+    // Columns: two an iteration, a pair of neighbours down the block, f0 added.
+    for (int j = 0; j < 4; j++) {
+        const uint32_t col = out + 4 * j;
+        for (int i = 0; i < 8; i++) { L[0][8 + i] = ld_s16(col + 16 * i); L[1][8 + i] = ld_s16(col + 16 * i + 2); }
+        idct_butterfly(L[0]);
+        idct_butterfly(L[1]);
+        for (int lane = 0; lane < 2; lane++)
+            for (int i = 0; i < 8; i++) L[lane][8 + i] = rs(L[lane][8 + i] + L[lane][0]);
+        for (int i = 0; i < 8; i++) { st_s16(col + 16 * i, L[0][8 + i]); st_s16(col + 16 * i + 2, L[1][8 + i]); }
+    }
+    // Every value >> 4 (srawi), four at a time.
+    int32_t last[4] = {};
+    for (int i = 0; i < 64; i++) {
+        uint8_t* p = ram(out + 2 * i);
+        const int32_t v = (int16_t)(uint16_t)(p[0] << 8 | p[1]);
+        last[i & 3] = v;
+        const uint16_t h = (uint16_t)(v >> 4);
+        p[0] = (uint8_t)(h >> 8);
+        p[1] = (uint8_t)h;
+    }
+
+    for (int i = 0; i < 32; i++) {
+        if (i >= 14) {  // restored from the frame: the first halves as they were
+            c->ps1[i] = L[1][i];
+            continue;
+        }
+        c->f[i].d = L[0][i];
+        c->ps1[i] = L[1][i];
+    }
+    c->r[0] = 16;
+    c->r[5] = out + 128;
+    c->r[6] = c->lr;
+    for (int k = 0; k < 4; k++) c->r[7 + k] = (uint32_t)(last[k] >> 4);
+    c->xer_ca = last[3] < 0 && (last[3] & 0xF) != 0;
+    c->r[11] = kIdctConsts;
+    c->ctr = 0;
+    g_vcount += kIdctEdges;
+    return 1;
+}

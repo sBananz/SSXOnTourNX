@@ -10,3 +10,4 @@ MovieAddResidualU8 try
 MovieAddResidualS16 try
 MovieFilterBlock try
 MovieFilterBlock2D try
+MovieIdct try
