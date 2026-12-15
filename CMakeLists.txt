@@ -25,6 +25,10 @@ gcn_add_game(
   # Its token interrupt handler waited for the front end at every token (~3 ms a frame on
   # the Switch); delivered 8 ms after the write, the front end has nearly always passed it.
   TOKEN_DELAY_US 8000
+  # The Switch's GPU set the race's pace at internal scale 2 (31.0 fps, a quarter of its
+  # seconds under 30); at 1.5 (960x792, about the handheld screen's 720 lines) 32.9 fps,
+  # 5% under 30.
+  SWITCH_SCALE 1.5
   # Nintendo's labels, not the GameCube's positions: the Switch's A is the pad's A. The
   # four grabs are on the shoulders: ZL is the pad's Z, ZR presses L and R together (the
   # game's fourth grab); the riding layout itself is in tools/disc_files.py.
