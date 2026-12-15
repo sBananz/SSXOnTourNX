@@ -1,2 +1,7 @@
 # SelectThreadToRun's wait for RunQueueBits (r13-0x73D0): the backward beq of the inner spin
 8032559C SelectThreadToRun
+# The movie player's wait for its next frame (fn_8012A044, called from fn_801285D8): polls
+# fn_8022EC64 -> fn_802032A8 (flags at 803CC7D8/803CC7F0) until it reports ready; nothing in
+# the loop reads the time, so it only ends after an interrupt. ~22% of the Switch main thread
+# during the intro movie.
+8012A084 MovieWaitFrame
