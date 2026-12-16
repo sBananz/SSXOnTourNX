@@ -1,0 +1,9 @@
+# Polling loops whose passes may be counted in bulk (gcn-recomp: spin.txt, SPIN_CHECK).
+# The virtual memory page-fault handler (fn_8032F9B0) moves each 4 KB page between RAM and
+# ARAM by DMA and waits for each transfer with interrupts off: bl ARGetDMAStatus
+# (fn_8032D8C4: OSDisableInterrupts, read DSP_CONTROL 0xCC00500A, OSRestoreInterrupts),
+# cmplwi r3,0, bne back. A pass reads the same register and writes the same values until
+# the DMA completion event; in a race the game faults thousands of times a second.
+8032FA34 VMWaitDMAOut
+8032FA94 VMWaitDMAIn
+8032FAD8 VMWaitDMAIn2
