@@ -13,6 +13,8 @@ gcn_enable_languages()
 # Every thread's stack and the small-data bases are in main RAM: their accesses skip the
 # RAM test (checked per function instead, see gcn-recomp/recomp/recomp.py).
 set(GCN_RECOMP_BASES_IN_RAM ON)
+# Single-precision arithmetic on float operands in float (same results; replays verified).
+set(GCN_RECOMP_FLOAT_NARROW ON)
 
 gcn_add_game(
   NAME ssxot
