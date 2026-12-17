@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/56] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/57] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/56] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/57] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/56] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/57] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/56] Switch: fix the first hardware boot
+Subject: [PATCH 04/57] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/56] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/57] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/56] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/57] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/56] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/57] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/56] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/57] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/56] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/57] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/56] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/57] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/56] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/57] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/56] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/57] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/56] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/57] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/56] CR fields and XER[SO] in locals
+Subject: [PATCH 14/57] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/56] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/57] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/56] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/57] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/56] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/57] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4288,7 +4288,7 @@ index 7645d76..d91dda4 100644
 From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 17:56:35 +0100
-Subject: [PATCH 18/56] Force-inline the remaining load/store helpers (LDS16,
+Subject: [PATCH 18/57] Force-inline the remaining load/store helpers (LDS16,
  LDF32, STF32, byte-reversed)
 
 GCC had left out-of-line copies of these in a few dozen of the generated files.
@@ -4347,7 +4347,7 @@ index 22d1973..9497b18 100644
 From 958e7dc00468731ea05a9e6fc5845d42c52ef5b8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 20:58:11 +0100
-Subject: [PATCH 19/56] Unmasked RAM access through x28; module check compared
+Subject: [PATCH 19/57] Unmasked RAM access through x28; module check compared
  whole only after RAM changes
 
 - GCN_MEM_REG: x28 holds g_mem less 0x80000000, so a guest address in 0x80000000-
@@ -4532,7 +4532,7 @@ index d91dda4..c108d2a 100644
 From 9ace04c25061a4fd2f1204038b2791da970b233e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 21:17:10 +0100
-Subject: [PATCH 20/56] GCN_RECOMP_C_LAUNCHER: run the generated code's
+Subject: [PATCH 20/57] GCN_RECOMP_C_LAUNCHER: run the generated code's
  compiler through a launcher
 
 For compiling the generated code with another compiler than the runtime's.
@@ -4568,7 +4568,7 @@ index bd31779..c429a3b 100644
 From 405dbc8e30f81ce0f63660f5a10491f715602ce8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 22:55:22 +0100
-Subject: [PATCH 21/56] Locals: volatile-only reload after ABI-keeping calls,
+Subject: [PATCH 21/57] Locals: volatile-only reload after ABI-keeping calls,
  write back only changed registers
 
 After a guest call, r1, r14-r31, f14-f31 and cr2-cr4 are kept: the ABI has the callee
@@ -4906,7 +4906,7 @@ index c108d2a..fb9d605 100644
 From a83c4fa9859ea08489efbdc94f764757c93825b3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:39:38 +0100
-Subject: [PATCH 22/56] Diagnostics: per-thread CPU time beside baton hold,
+Subject: [PATCH 22/57] Diagnostics: per-thread CPU time beside baton hold,
  guest call-stack sampler; 2 MB guest RAM on Switch
 
 GCN_SWITCHLOG shows the CPU time each guest thread ran while holding the baton
@@ -5140,7 +5140,7 @@ index fb9d605..9327a51 100644
 From fd8db2aa33861befdc547616699b2c70f2ec7046 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:48:14 +0100
-Subject: [PATCH 23/56] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
+Subject: [PATCH 23/57] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
  GPU a frame behind
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5225,7 +5225,7 @@ index 2c1bab2..1feaec9 100644
 From e367cc4b17b806334e582ba1af24012204d281c9 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 01:20:03 +0100
-Subject: [PATCH 24/56] Token reads in the interrupt get the raising token;
+Subject: [PATCH 24/57] Token reads in the interrupt get the raising token;
  optional token latency
 
 With draw-sync lag on, the SDK's token interrupt handler read a lagged token, and a game
@@ -5403,7 +5403,7 @@ index 0231d4d..84a2e14 100644
 From 28bc1434d71b37d181350cee4a2ea80cfa1f284e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 02:25:57 +0100
-Subject: [PATCH 25/56] Read GCN_CATCHUP, GCN_GUARD and GCN_MTXLOG on first
+Subject: [PATCH 25/57] Read GCN_CATCHUP, GCN_GUARD and GCN_MTXLOG on first
  use, not at static init
 
 A homebrew loader hands the program its environment from main, so a setting read
@@ -5484,7 +5484,7 @@ index 9327a51..a0c5608 100644
 From dbf382efd8c69fce61e3d194ad17044e7b46427e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 02:37:32 +0100
-Subject: [PATCH 26/56] Game options NO_CATCHUP and TOKEN_DELAY_US
+Subject: [PATCH 26/57] Game options NO_CATCHUP and TOKEN_DELAY_US
 
 A game stepping a fixed amount per frame gains nothing from the clock catching up: the
 jump makes a slightly long frame miss a whole retrace, and the sound owed arrives in a
@@ -5608,7 +5608,7 @@ index 6708e2d..f4ed67f 100644
 From 6d1a66616579bc9ebfeed839a405fb503002fdff Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 03:03:44 +0100
-Subject: [PATCH 27/56] Indirect lookups use the coordinate's own scale; snap
+Subject: [PATCH 27/57] Indirect lookups use the coordinate's own scale; snap
  point-sampled maps
 
 An indirect stage reads its map at the coordinate scaled by SU_SSIZE/TSIZE, not by the
@@ -5770,7 +5770,7 @@ index 6cc4a01..9f34539 100644
 From a4a71b0845fea94d419dd1efdcda8144c455f0d7 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 03:15:03 +0100
-Subject: [PATCH 28/56] Integer psq formats inline on the locals
+Subject: [PATCH 28/57] Integer psq formats inline on the locals
 
 Quantised loads and stores of u8/u16/s8/s16 called out of line, writing every live
 register back first, in loops made of nothing else (a movie decoder's pixel work). Now
@@ -5855,7 +5855,7 @@ index d5343bc..66dd4c3 100644
 From 47e3b694ae5ad96c17b2adf987d8c52e54901da0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 19:37:33 +0100
-Subject: [PATCH 29/56] AX stats: host time per frame of the command lists;
+Subject: [PATCH 29/57] AX stats: host time per frame of the command lists;
  GCN_AXSTATS read on first use
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5930,7 +5930,7 @@ index a638a8f..8711000 100644
 From 89f59a83348f4bc51b6a5c83f356d94c11c0f9d1 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 20:10:33 +0100
-Subject: [PATCH 30/56] Profile-guided optimisation of the generated code
+Subject: [PATCH 30/57] Profile-guided optimisation of the generated code
  (GCN_RECOMP_PGO_GEN/USE); replays keep the console awake
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -6083,7 +6083,7 @@ index b2d36a1..c8b6649 100644
 From f0e30ab61cb3268c5ff15989e969415e3abd6609 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 20:17:04 +0100
-Subject: [PATCH 31/56] AX: parameter blocks and buffers moved in one piece,
+Subject: [PATCH 31/57] AX: parameter blocks and buffers moved in one piece,
  decoder state in locals, silent sends skipped
 
 The mixer's host time falls from 8.8 to 5.1 us a 5 ms frame on a race replay; the audio
@@ -6375,7 +6375,7 @@ index 8711000..5f07d8c 100644
 From 3293756ed96e3c6220b787c5bd2af9d448bff37f Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Mon, 14 Dec 2026 01:27:21 +0100
-Subject: [PATCH 32/56] PGO use: a profile that no longer matches a function
+Subject: [PATCH 32/57] PGO use: a profile that no longer matches a function
  warns instead of failing the build
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -6403,7 +6403,7 @@ index 012b0cc..1674a5f 100644
 From bc30db39a829a7d761e0fb887d1c1b41dd54e39e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Mon, 14 Dec 2026 01:54:06 +0100
-Subject: [PATCH 33/56] GX front end: chunks handed over through lock-free
+Subject: [PATCH 33/57] GX front end: chunks handed over through lock-free
  rings; the mutex only for waiting
 
 On the Switch, a contended mutex is a kernel wait and a wake-up, and with the queue under
@@ -6592,7 +6592,7 @@ index 82d1f3a..b93896a 100644
 From 3ab9b90c0967a72deab925297371eeaff9705640 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Mon, 14 Dec 2026 18:06:08 +0100
-Subject: [PATCH 34/56] PGO covers the runtime's graphics and hardware models;
+Subject: [PATCH 34/57] PGO covers the runtime's graphics and hardware models;
  GCN_EXIT_AT_FRAME
 
 The GX front end, the vertex transform and the audio mixer take the same profile as
@@ -6739,7 +6739,7 @@ index e1b0fe3..678bfd4 100644
 From fcbb3b8381ab28d48dbe5934f4382f108d2300b6 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 00:12:20 +0100
-Subject: [PATCH 35/56] Switch: guest memory reservation falls back to page
+Subject: [PATCH 35/57] Switch: guest memory reservation falls back to page
  alignment
 
 The reservation took only a 2 MB aligned spot. A thread stack libnx placed at random could
@@ -6807,7 +6807,7 @@ index fe9de6c..96e7c37 100644
 From f915a1e3c0abe7f50a2a124e47ea2a61af020aba Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 00:29:37 +0100
-Subject: [PATCH 36/56] Fractional internal scale (--scale=1.5)
+Subject: [PATCH 36/57] Fractional internal scale (--scale=1.5)
 
 The EFB's internal scale is a float. Rectangles in EFB pixels (scissor, copies, clears,
 XFB strips) are scaled edge by edge with rounding so neighbours still meet, and a copy's
@@ -7178,7 +7178,7 @@ index 678bfd4..bece1e2 100644
 From 60302d66ba5acf6a9f4d79555f0c44bcb7e1e734 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 01:26:38 +0100
-Subject: [PATCH 37/56] gcn_add_game SWITCH_SCALE: the internal scale a Switch
+Subject: [PATCH 37/57] gcn_add_game SWITCH_SCALE: the internal scale a Switch
  build renders at
 
 Default 2 as elsewhere; may be fractional. --scale still overrides it.
@@ -7244,7 +7244,7 @@ index bece1e2..4f55a61 100644
 From 02b11b8d590e8f199a5f600d698d9825636f71fc Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 03:01:07 +0100
-Subject: [PATCH 38/56] Texture lookups keep each texture's palette hash until
+Subject: [PATCH 38/57] Texture lookups keep each texture's palette hash until
  its palette changes
 
 An indexed texture's palette was hashed at every lookup, entry by entry over the entries
@@ -7413,7 +7413,7 @@ index 762be1d..4245f56 100644
 From 2c77b610e85a5759769547d1359dd582c86181e0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 12:53:09 +0100
-Subject: [PATCH 39/56] Start the host profiler after guest memory is reserved
+Subject: [PATCH 39/57] Start the host profiler after guest memory is reserved
 
 On the Switch the sampler's thread stack is placed at random in the stack region,
 where the guest's memory is reserved too, and could split the only gap big enough
@@ -7454,7 +7454,7 @@ index 4f55a61..be878e0 100644
 From 8feb725889b50b291c06d71656be4bad9cff17ff Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 15:54:20 +0100
-Subject: [PATCH 40/56] CI4/CI8 textures: palette decoded once per level, CI8
+Subject: [PATCH 40/57] CI4/CI8 textures: palette decoded once per level, CI8
  index scan without a chain
 
 A movie drawn as CI8 textures new every frame had the front end decode each texel
@@ -7532,7 +7532,7 @@ index 1d70c4f..a82a0b3 100644
 From e2bfd363d1a87da8ca6e7ccb006b3bff9bc3f43e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 02:09:34 +0100
-Subject: [PATCH 41/56] Translator: the GQRs a function's quantised psq
+Subject: [PATCH 41/57] Translator: the GQRs a function's quantised psq
  accesses read, in locals
 
 A run of accesses through one GQR shares its format and scale decode. Exact: frames, RAM
@@ -7584,7 +7584,7 @@ index 95b3b5d..72f3772 100644
 From 0f60c2c356520a1a80f42faf241823b98dbbf0f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 10:47:45 +0100
-Subject: [PATCH 42/56] Switch: reserve guest RAM and locked cache apart when
+Subject: [PATCH 42/57] Switch: reserve guest RAM and locked cache apart when
  no gap fits both; GCN_PROFILE_UNTIL
 
 A run died at boot with the largest free gap in the stack region 3 MB short of the
@@ -7737,7 +7737,7 @@ index c8b6649..da5f364 100644
 From 9af6007438c06707a69db4550e573e7d72608c93 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 13:14:15 +0100
-Subject: [PATCH 43/56] DSI log line moves to the HW category (off by default):
+Subject: [PATCH 43/57] DSI log line moves to the HW category (off by default):
  on-demand paging logged thousands a second
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -7767,7 +7767,7 @@ index eaff946..084f12d 100644
 From 3d19ce988d69a2ba47489cfafa15fd8cc365e468 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 15:32:27 +0100
-Subject: [PATCH 44/56] Polling loops counted a whole pass at a time (spin.txt,
+Subject: [PATCH 44/57] Polling loops counted a whole pass at a time (spin.txt,
  SPIN_CHECK, spin_skip)
 
 A loop that only polls -- each pass reads the same state, writes the same values and checks
@@ -7912,7 +7912,7 @@ index 66dd4c3..d97c439 100644
 From 5522321ad169bfb740df18c8267e0c7186771082 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 16:55:31 +0100
-Subject: [PATCH 45/56] Module instances compared whole again only after a
+Subject: [PATCH 45/57] Module instances compared whole again only after a
  write over them; GCN_RECOMP_PGO_COLD_SIZE
 
 modules_ram_written takes the range written: an instance is marked stale only when the
@@ -8104,7 +8104,7 @@ index a0c5608..6832860 100644
 From 32866dae3f4939c969a2aa899be28ab2b836fa8e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 17:09:31 +0100
-Subject: [PATCH 46/56] call_indirect asks linked REL sections before trying a
+Subject: [PATCH 46/57] call_indirect asks linked REL sections before trying a
  new module binding
 
 An indirect call into a relocatable module the game linked went first to modules_bind,
@@ -8152,7 +8152,7 @@ index 65a27eb..6905fc6 100644
 From 2874530e72cb2a97a7d407111e8a845fa6d1664c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 17:11:23 +0100
-Subject: [PATCH 47/56] clock_pace reads the host clock at most once per 0.25
+Subject: [PATCH 47/57] clock_pace reads the host clock at most once per 0.25
  ms of virtual time
 
 It runs whenever an event is due, and a game whose DMA completes thousands of times a
@@ -8197,7 +8197,7 @@ index 6905fc6..8e43d68 100644
 From 23191991b51002660f113eb34f9de39e94f2aeb9 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 17:19:24 +0100
-Subject: [PATCH 48/56] Stores into the write-gather pipe skip the rare path's
+Subject: [PATCH 48/57] Stores into the write-gather pipe skip the rare path's
  write-back in localized code
 
 A store off the RAM view in a function that keeps the registers in locals wrote the stack
@@ -8251,7 +8251,7 @@ index d97c439..9d05f52 100644
 From e60f8c21f5d27ee7b2baaa6960870a0df2f8391c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 17:41:02 +0100
-Subject: [PATCH 49/56] Accesses to paged memory the TLB maps skip the rare
+Subject: [PATCH 49/57] Accesses to paged memory the TLB maps skip the rare
  path's write-back in localized code
 
 An access off the RAM view to a page the TLB already maps (gcn_vm_off's hit) reads or
@@ -8341,7 +8341,7 @@ index 9d05f52..c70a074 100644
 From b4126f7db729b2f89710738ea5d3f45624892b82 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 09:28:06 +0100
-Subject: [PATCH 50/56] TLB-hit load/store helpers out of line, once per file
+Subject: [PATCH 50/57] TLB-hit load/store helpers out of line, once per file
 
 Inline at every guest access, the rare paths grew the Switch build from
 69 to 111 MB with no speed gain; out of line it is 94 MB (84 MB with a
@@ -8391,7 +8391,7 @@ index c70a074..2018e18 100644
 From f39dad09a52dde24b52a269b28be63ecdc8facbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 09:49:10 +0100
-Subject: [PATCH 51/56] Vertex decode as a per-layout program of fused
+Subject: [PATCH 51/57] Vertex decode as a per-layout program of fused
  attribute steps
 
 Each attribute of a layout becomes one step specialised for its descriptor,
@@ -8605,7 +8605,7 @@ index 4245f56..e623406 100644
 From b8e7d59007ecd53c2f96b64e1c455f514036961c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 09:49:11 +0100
-Subject: [PATCH 52/56] Module spot check as plain word compares for instances
+Subject: [PATCH 52/57] Module spot check as plain word compares for instances
  in RAM
 
 instance_valid runs on every call into a bound module; its eight-word check
@@ -8675,7 +8675,7 @@ index b9db81b..466ce3c 100644
 From 48038393833e7513487fbca5fa191ec7b9737b41 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 12:38:23 +0100
-Subject: [PATCH 53/56] Stack and small-data accesses without the RAM test
+Subject: [PATCH 53/57] Stack and small-data accesses without the RAM test
  (GCN_RECOMP_BASES_IN_RAM)
 
 An opt-in recompiler option: accesses through r1, r2 and r13 in a function that keeps
@@ -8895,7 +8895,7 @@ index 2018e18..1ae5dc1 100644
 From 3765b8fa760930365e10bd08f97772adfa503292 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 12:48:53 +0100
-Subject: [PATCH 54/56] Module bind: score candidates on RAM directly, stop
+Subject: [PATCH 54/57] Module bind: score candidates on RAM directly, stop
  once one cannot qualify
 
 match_score called guest_equals per word for every candidate, and every module
@@ -8965,7 +8965,7 @@ index 466ce3c..64fba7c 100644
 From e59936267428975551c3520d19fe937203113901 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 17:26:54 +0100
-Subject: [PATCH 55/56] Single-precision arithmetic on float operands in float
+Subject: [PATCH 55/57] Single-precision arithmetic on float operands in float
  (GCN_RECOMP_FLOAT_NARROW)
 
 A single add, subtract, multiply or divide is the double operation rounded
@@ -9278,7 +9278,7 @@ index 295e4dc..441aab2 100644
 From 9f26289102758f93c7122652d52bcb88b30ce09b Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 19:31:20 +0100
-Subject: [PATCH 56/56] Vertex decode on a thread of its own beside the GX
+Subject: [PATCH 56/57] Vertex decode on a thread of its own beside the GX
  front end (DECODE_THREAD)
 
 A game that builds its frame and then reads a draw-sync token waited for the
@@ -9977,6 +9977,384 @@ index b772fe2..fe53c52 100644
      } else if (role == ThreadRole::RenderWorker) {
          static std::atomic<int> next{0};
          svcSetThreadCoreMask(CUR_THREAD_HANDLE, (next.fetch_add(1) & 1) ? 2 : 0, 0x7);
+-- 
+2.56.1.windows.1
+
+
+From 9f5a365d854e84d568f12031301d94b715f9f9bd Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Fri, 18 Dec 2026 00:16:05 +0100
+Subject: [PATCH 57/57] Decoded vertex in one cache line: rarely set fields in
+ InExtra
+
+InVertex was 136 bytes, most of it the binormal, tangent and texcoords 2-7
+that few draws have; the decode's time went mostly to the first store into
+each fresh line, and the transform read them all back. Those fields move
+to InExtra: one per vertex for a draw whose layout has texcoords past the
+second or that decode_vertex takes, one per draw otherwise (the binormal
+and tangent it was left, zero texcoords: what each vertex held). InVertex
+is 64 bytes, aligned. Same values to the transform: replays exact with the
+decode thread on and off.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ docs/graphics.md  |   5 ++
+ runtime/gx/xf.cpp | 115 +++++++++++++++++++++++++++++++++-------------
+ 2 files changed, 87 insertions(+), 33 deletions(-)
+
+diff --git a/docs/graphics.md b/docs/graphics.md
+index b0a5fce..41701b8 100644
+--- a/docs/graphics.md
++++ b/docs/graphics.md
+@@ -52,6 +52,11 @@ Four threads share a frame, besides the renderer's:
+   decode the whole frame: a race on the Switch ran at 27.6 fps, 28.4 with the thread (and
+   30.9 decoding nothing at all, which is how the wait was found). On the Switch it prefers core 0, a priority
+   ahead of the window's thread (`GCN_SWITCH_DECODE_CORE`, `GCN_SWITCH_DECODE_PRIO`).
++  A decoded vertex (`InVertex`) is one 64-byte cache line: what most draws leave unset
++  (binormal, tangent, texcoords 2-7) is in `InExtra`, one per vertex only for a draw that
++  has them and one per draw otherwise. At 136 bytes, the decode's time went mostly to the
++  first store into each fresh line; compact, a race on the Switch went 28.4 -> 29.6 fps.
++  Prefetching the arrays and zeroing the lines ahead (DC ZVA) were both slower.
+ - **Two transform workers** (`XfDraw` in `gx/xf.cpp`) transform and light each submitted
+   frame from per-draw snapshots of the XF state, copied a sixteen-word block at a time as
+   it changes. They take the frame's draws 128 at a time from a shared counter
+diff --git a/runtime/gx/xf.cpp b/runtime/gx/xf.cpp
+index f68b3ee..c59de1b 100644
+--- a/runtime/gx/xf.cpp
++++ b/runtime/gx/xf.cpp
+@@ -270,18 +270,32 @@ static uint32_t read_color(const uint8_t* p, uint32_t fmt) {
+ }
+ static uint32_t color_size(uint32_t fmt) { static const uint32_t s[8] = {2, 3, 4, 2, 3, 4, 4, 4}; return s[fmt & 7]; }
+ 
+-struct InVertex {
++struct alignas(64) InVertex {
+     // Left uninitialised on purpose, as GpuVertex is: the frame's input vertices are grown
+     // with resize() and every field is written by decode_vertex straight after.
+     InVertex() {}
+     uint32_t pos_idx;             // the position's array index, for GCN_VTXLOG
+     float pos[3];
+-    float nrm[3], bin[3], tan[3];
++    float nrm[3];
+     uint32_t col[2];
+-    float tex[8][2];
++    float tex[2][2];              // texcoords 0 and 1; the rest are in InExtra
+     uint8_t pnmtx;
+     uint8_t texmtx[8];
+ };
++// What a vertex rarely has of its own: the binormal and tangent, and texcoords 2-7. A
++// draw whose layout has texcoords past the second, or that goes through decode_vertex,
++// has one of these per vertex; any other draw has one for all its vertices, holding the
++// binormal and tangent it was left (g_last_bin) and zero texcoords, which is what each
++// of its vertices held when they were in InVertex. Kept apart, a vertex is one cache line
++// rather than three (136 bytes): the decode writes it and the transform reads it, and
++// tens of thousands a frame were mostly the line traffic of slots no draw used.
++struct InExtra {
++    float bin[3], tan[3];
++    float tex[6][2];
++};
++static_assert(sizeof(InVertex) == 64, "InVertex is one cache line");
++static inline float* tex_slot(InVertex& v, InExtra& e, uint32_t t) { return t < 2 ? v.tex[t] : e.tex[t - 2]; }
++static inline const float* tex_slot(const InVertex& v, const InExtra& e, uint32_t t) { return t < 2 ? v.tex[t] : e.tex[t - 2]; }
+ 
+ // Reads `N` components of one format into floats, exactly as read_comp would, one
+ // specialisation per format and count. Which one an attribute uses is fixed by the vertex
+@@ -416,7 +430,7 @@ static uint8_t g_defpnmtx, g_deftex[8];
+ // of the front end's time in a scene of skinned models.
+ static float g_last_nrm[3] = {0, 0, 1}, g_last_bin[3] = {0, 0, 0}, g_last_tan[3] = {0, 0, 0};
+ 
+-static void decode_vertex(const Layout& L, const uint8_t*& p, InVertex& v) {
++static void decode_vertex(const Layout& L, const uint8_t*& p, InVertex& v, InExtra& e) {
+     v.pnmtx = L.pnmtx ? *p++ : g_defpnmtx;
+     memcpy(v.texmtx, g_deftex, sizeof(v.texmtx));
+     if (L.texmtx)
+@@ -431,11 +445,11 @@ static void decode_vertex(const Layout& L, const uint8_t*& p, InVertex& v) {
+     // A vertex without a normal, or with a normal but no binormal and tangent, has the
+     // last ones loaded: see g_last_nrm.
+     if (!L.nrm_desc) memcpy(v.nrm, g_last_nrm, sizeof(v.nrm));
+-    if (!L.nrm_desc || !L.nbt) { memcpy(v.bin, g_last_bin, sizeof(v.bin)); memcpy(v.tan, g_last_tan, sizeof(v.tan)); }
++    if (!L.nrm_desc || !L.nbt) { memcpy(e.bin, g_last_bin, sizeof(e.bin)); memcpy(e.tan, g_last_tan, sizeof(e.tan)); }
+     if (L.nrm_desc) {
+         const uint32_t csz = L.nrm_csz;
+         if (L.nbt && L.idx3 && L.nrm_desc != 1) {
+-            float* dst[3] = {v.nrm, v.bin, v.tan};
++            float* dst[3] = {v.nrm, e.bin, e.tan};
+             for (int k = 0; k < 3; k++) {
+                 const uint8_t* q = attr_ptr(p, L.nrm_desc, 1, 0);
+                 L.nrm_rd(q + k * 3 * csz, dst[k], L.nrm_scale);
+@@ -444,8 +458,8 @@ static void decode_vertex(const Layout& L, const uint8_t*& p, InVertex& v) {
+             const uint8_t* q = attr_ptr(p, L.nrm_desc, 1, (L.nbt ? 9 : 3) * csz);
+             L.nrm_rd(q, v.nrm, L.nrm_scale);
+             if (L.nbt) {
+-                L.nrm_rd(q + 3 * csz, v.bin, L.nrm_scale);
+-                L.nrm_rd(q + 6 * csz, v.tan, L.nrm_scale);
++                L.nrm_rd(q + 3 * csz, e.bin, L.nrm_scale);
++                L.nrm_rd(q + 6 * csz, e.tan, L.nrm_scale);
+             }
+         }
+     }
+@@ -456,10 +470,11 @@ static void decode_vertex(const Layout& L, const uint8_t*& p, InVertex& v) {
+     }
+     // Texcoords absent from the layout are zero; each present one is read in one call.
+     memset(v.tex, 0, sizeof(v.tex));
++    memset(e.tex, 0, sizeof(e.tex));
+     for (uint32_t used = L.tex_used; used; used &= used - 1) {
+         const int t = __builtin_ctz(used);
+         const uint8_t* q = attr_ptr(p, L.tex_desc[t], 4 + t, L.tex_size[t]);
+-        L.tex_rd[t](q, v.tex[t], L.tex_scale[t]);
++        L.tex_rd[t](q, tex_slot(v, e, (uint32_t)t), L.tex_scale[t]);
+     }
+ }
+ 
+@@ -473,7 +488,7 @@ static void decode_vertex(const Layout& L, const uint8_t*& p, InVertex& v) {
+ // vertices come out bit for bit the same. Layouts with a binormal and tangent keep
+ // decode_vertex.
+ struct DecStep;
+-using StepFn = void (*)(const DecStep&, const uint8_t*&, InVertex&);
++using StepFn = void (*)(const DecStep&, const uint8_t*&, InVertex&, InExtra&);
+ struct DecStep {
+     StepFn fn;
+     uint32_t base, stride;        // the array's, filled in per draw
+@@ -496,7 +511,7 @@ static inline const uint8_t* step_ptr(const DecStep& s, const uint8_t*& p, uint3
+     }
+ }
+ template <uint32_t DESC, uint32_t FMT, int N>
+-static void step_pos(const DecStep& s, const uint8_t*& p, InVertex& v) {
++static void step_pos(const DecStep& s, const uint8_t*& p, InVertex& v, InExtra&) {
+     uint32_t idx;
+     const uint8_t* q = step_ptr<DESC>(s, p, idx);
+     v.pos_idx = idx;
+@@ -504,17 +519,17 @@ static void step_pos(const DecStep& s, const uint8_t*& p, InVertex& v) {
+     read_n<FMT, N>(q, v.pos, s.scale);
+ }
+ template <uint32_t DESC, uint32_t FMT, int N>
+-static void step_nrm(const DecStep& s, const uint8_t*& p, InVertex& v) {
++static void step_nrm(const DecStep& s, const uint8_t*& p, InVertex& v, InExtra&) {
+     uint32_t idx;
+     read_n<FMT, N>(step_ptr<DESC>(s, p, idx), v.nrm, s.scale);
+ }
+ template <uint32_t DESC, uint32_t FMT, int N>
+-static void step_tex(const DecStep& s, const uint8_t*& p, InVertex& v) {
++static void step_tex(const DecStep& s, const uint8_t*& p, InVertex& v, InExtra& e) {
+     uint32_t idx;
+-    read_n<FMT, N>(step_ptr<DESC>(s, p, idx), v.tex[s.slot], s.scale);
++    read_n<FMT, N>(step_ptr<DESC>(s, p, idx), tex_slot(v, e, s.slot), s.scale);
+ }
+ template <uint32_t DESC, uint32_t FMT, int N>
+-static void step_col(const DecStep& s, const uint8_t*& p, InVertex& v) {
++static void step_col(const DecStep& s, const uint8_t*& p, InVertex& v, InExtra&) {
+     uint32_t idx;
+     v.col[s.slot] = read_color(step_ptr<DESC>(s, p, idx), FMT);
+ }
+@@ -618,11 +633,12 @@ struct DecItem {
+     void (*fn)(uint64_t);
+     uint64_t arg;
+     uint32_t first_in, count;
++    uint32_t first_extra;            // its InExtra: one per vertex with kDecExtraEach, else one
+     uint32_t base[12], stride[12];   // per program step, its array's
+     uint8_t defpnmtx, texmtx, flags;  // flags: kDec*
+     uint8_t deftex[8];
+ };
+-enum : uint8_t { kDecPnmtx = 1, kDecNrm = 2, kDecCol0 = 4, kDecCol1 = 8, kDecNbt = 16 };
++enum : uint8_t { kDecPnmtx = 1, kDecNrm = 2, kDecCol0 = 4, kDecCol1 = 8, kDecNbt = 16, kDecExtraEach = 32 };
+ 
+ static void dec_item_for(DecItem& it, const Layout& L, const DecProgram* prog, const uint8_t* data, uint32_t count) {
+     it.pd = nullptr;
+@@ -644,7 +660,7 @@ static void dec_item_for(DecItem& it, const Layout& L, const DecProgram* prog, c
+ 
+ // decode_vertex for the draw's vertices, a layout make_program accepted; then the normal
+ // (and binormal and tangent) the next vertex without one takes, as draw_impl kept it.
+-static void decode_item(const DecItem& it, InVertex* out) {
++static void decode_item(const DecItem& it, InVertex* out, InExtra* ext) {
+     const DecProgram& prog = *it.prog;
+     DecStep st[12];
+     const uint32_t n = prog.n;
+@@ -656,9 +672,17 @@ static void decode_item(const DecItem& it, InVertex* out) {
+     const bool has_pnmtx = it.flags & kDecPnmtx;
+     const bool no_nrm = !(it.flags & kDecNrm);
+     const bool no_col0 = !(it.flags & kDecCol0), no_col1 = !(it.flags & kDecCol1);
++    const bool each = it.flags & kDecExtraEach;
++    if (!each) {
++        memcpy(ext[0].bin, g_last_bin, sizeof(ext[0].bin));
++        memcpy(ext[0].tan, g_last_tan, sizeof(ext[0].tan));
++        memset(ext[0].tex, 0, sizeof(ext[0].tex));
++    }
++    InExtra spare;  // for the steps of a draw without extras of its own, which write none
+     const uint8_t* p = it.data;
+     for (uint32_t i = 0; i < it.count; i++) {
+         InVertex& v = out[i];
++        InExtra& e = each ? ext[i] : spare;
+         v.pnmtx = has_pnmtx ? *p++ : it.defpnmtx;
+         memcpy(v.texmtx, it.deftex, sizeof(v.texmtx));
+         if (it.texmtx)
+@@ -666,17 +690,21 @@ static void decode_item(const DecItem& it, InVertex* out) {
+                 if (it.texmtx & (1u << t)) v.texmtx[t] = *p++;
+         v.pos_idx = ~0u;
+         if (no_nrm) memcpy(v.nrm, g_last_nrm, sizeof(v.nrm));
+-        memcpy(v.bin, g_last_bin, sizeof(v.bin));
+-        memcpy(v.tan, g_last_tan, sizeof(v.tan));
++        if (each) {
++            memcpy(e.bin, g_last_bin, sizeof(e.bin));
++            memcpy(e.tan, g_last_tan, sizeof(e.tan));
++            memset(e.tex, 0, sizeof(e.tex));
++        }
+         if (no_col0) v.col[0] = 0xFFFFFFFF;
+         if (no_col1) v.col[1] = 0xFFFFFFFF;
+         memset(v.tex, 0, sizeof(v.tex));
+-        for (uint32_t k = 0; k < n; k++) st[k].fn(st[k], p, v);
++        for (uint32_t k = 0; k < n; k++) st[k].fn(st[k], p, v, e);
+     }
+     if (!no_nrm) {
+         const InVertex& last = out[it.count - 1];
++        const InExtra& le = ext[each ? it.count - 1 : 0];
+         memcpy(g_last_nrm, last.nrm, sizeof(g_last_nrm));
+-        if (it.flags & kDecNbt) { memcpy(g_last_bin, last.bin, sizeof(g_last_bin)); memcpy(g_last_tan, last.tan, sizeof(g_last_tan)); }
++        if (it.flags & kDecNbt) { memcpy(g_last_bin, le.bin, sizeof(g_last_bin)); memcpy(g_last_tan, le.tan, sizeof(g_last_tan)); }
+     }
+ }
+ 
+@@ -943,7 +971,7 @@ static void load_xf_plan() {
+ static uint32_t g_draw_seq;  // front-end draws so far, stamped into each vertex
+ static thread_local uint32_t t_draw_seq;  // the draw being transformed
+ 
+-static void transform_vertex(const InVertex& v, GpuVertex& o, bool has_nrm) {
++static void transform_vertex(const InVertex& v, const InExtra& e, GpuVertex& o, bool has_nrm) {
+     o.src_idx = v.pos_idx;
+     o.src_draw = t_draw_seq;
+     if (v.pnmtx != g_mtx_cached) load_matrices(v.pnmtx);
+@@ -970,8 +998,8 @@ static void transform_vertex(const InVertex& v, GpuVertex& o, bool has_nrm) {
+             return v3(nm[0] * a[0] + nm[1] * a[1] + nm[2] * a[2], nm[3] * a[0] + nm[4] * a[1] + nm[5] * a[2],
+                       nm[6] * a[0] + nm[7] * a[1] + nm[8] * a[2]);
+         };
+-        bin = mul(v.bin);
+-        tan = mul(v.tan);
++        bin = mul(e.bin);
++        tan = mul(e.tan);
+     }
+ 
+     const uint32_t numcol = g_numcol;
+@@ -991,9 +1019,9 @@ static void transform_vertex(const InVertex& v, GpuVertex& o, bool has_nrm) {
+         case 0: src[0] = v.pos[0]; src[1] = v.pos[1]; src[2] = v.pos[2]; break;
+         case 1: src[0] = v.nrm[0]; src[1] = v.nrm[1]; src[2] = v.nrm[2]; break;
+         case 2: break;  // colors (used by color texgens)
+-        case 3: src[0] = v.bin[0]; src[1] = v.bin[1]; src[2] = v.bin[2]; break;  // binormal T
+-        case 4: src[0] = v.tan[0]; src[1] = v.tan[1]; src[2] = v.tan[2]; break;  // binormal B
+-        default: if (row >= 5 && row <= 12) { src[0] = v.tex[row - 5][0]; src[1] = v.tex[row - 5][1]; } break;
++        case 3: src[0] = e.bin[0]; src[1] = e.bin[1]; src[2] = e.bin[2]; break;  // binormal T
++        case 4: src[0] = e.tan[0]; src[1] = e.tan[1]; src[2] = e.tan[2]; break;  // binormal B
++        default: if (row >= 5 && row <= 12) { const float* tc = tex_slot(v, e, row - 5); src[0] = tc[0]; src[1] = tc[1]; } break;
+         }
+         if (form == 0) src[2] = 1.0f;  // AB11
+         float s = 0, tt = 0, q = 1;
+@@ -1175,6 +1203,8 @@ static uint32_t snapshot_state(bool view_space) {
+ // ---------------------------------------------------------------------------
+ struct XfDraw {
+     uint32_t first_in, first_out, count, seq;
++    uint32_t first_extra;        // its InExtra (Pending::extra): one per vertex if extra_each
++    bool extra_each;
+     uint32_t snap[XF_REGIONS];   // offsets into Pending::snap
+     bool has_nrm;
+     uint32_t cmd;                // the Batch::cmds entry drawing it; ~0 if none
+@@ -1187,6 +1217,8 @@ struct Pending {
+     // counts in, kept by the front end.
+     std::vector<InVertex> in;
+     uint32_t in_count = 0;
++    std::vector<InExtra> extra;      // as in, by first_extra
++    uint32_t extra_count = 0;
+     std::vector<XfDraw> draws;
+     std::vector<uint32_t> snap;
+     // Each region's latest page table, and the generation it was built at; each block's
+@@ -1199,6 +1231,8 @@ struct Pending {
+     void clear() {
+         in.clear();
+         in_count = 0;
++        extra.clear();
++        extra_count = 0;
+         draws.clear();
+         snap.clear();
+         memset(snap_gen, 0xFF, sizeof(snap_gen));
+@@ -1272,7 +1306,9 @@ static void dec_run(const DecItem& it) {
+     }
+     Pending& pd = *it.pd;
+     if (pd.in.size() < it.first_in + it.count) pd.in.resize(it.first_in + it.count);
+-    decode_item(it, pd.in.data() + it.first_in);
++    const uint32_t ne = it.first_extra + (it.flags & kDecExtraEach ? it.count : 1);
++    if (pd.extra.size() < ne) pd.extra.resize(ne);
++    decode_item(it, pd.in.data() + it.first_in, pd.extra.data() + it.first_extra);
+ }
+ 
+ static inline void cpu_relax() {
+@@ -1604,16 +1640,18 @@ static void transform_draw(const Pending& pd, const XfDraw& d, Batch& b) {
+     memcpy(t_plan_snap, d.snap, sizeof(t_plan_snap));
+     if (xfstats_on()) count_draw_stats(d);
+     const InVertex* in = pd.in.data() + d.first_in;
++    const InExtra* ex = pd.extra.data() + d.first_extra;
++    const size_t es = d.extra_each ? 1 : 0;
+     GpuVertex* out = b.verts.data() + d.first_out;
+     uint32_t stride = 0;
+     uint8_t* dst = packed_dest(b, d.cmd, d.first_out, stride);
+     if (!dst) {
+-        for (uint32_t i = 0; i < d.count; i++) transform_vertex(in[i], out[i], d.has_nrm);
++        for (uint32_t i = 0; i < d.count; i++) transform_vertex(in[i], ex[i * es], out[i], d.has_nrm);
+         return;
+     }
+     uint8_t* const first = dst;
+     for (uint32_t i = 0; i < d.count; i++, dst += stride) {
+-        transform_vertex(in[i], out[i], d.has_nrm);
++        transform_vertex(in[i], ex[i * es], out[i], d.has_nrm);
+         memcpy(dst, &out[i], stride);
+     }
+     line_point_tex_offset(b, d.cmd, first, stride, d.count);
+@@ -1797,6 +1835,9 @@ static void draw_impl(const DrawCall& dc) {
+     const uint32_t first_in = pd.in_count;
+     pd.in_count += dc.count;
+     const DecProgram* prog = program_for(dc.vat, L);
++    const bool extra_each = !prog->usable || (L.tex_used & ~3u);
++    const uint32_t first_extra = pd.extra_count;
++    pd.extra_count += extra_each ? dc.count : 1;
+     // The first vertex's position matrix index, which is all of the decode the rest of
+     // this needs: its first byte when the vertices carry one.
+     const uint32_t pnmtx0 = L.pnmtx ? dc.data[0] : g_defpnmtx;
+@@ -1806,22 +1847,28 @@ static void draw_impl(const DrawCall& dc) {
+         dec_item_for(it, L, prog, dc.data, dc.count);
+         it.pd = &pd;
+         it.first_in = first_in;
++        it.first_extra = first_extra;
++        if (extra_each) it.flags |= kDecExtraEach;
+         dec_push(it);
+     } else {
+         if (dec_active()) dec_drain();
+         pd.in.resize(pd.in_count);
++        pd.extra.resize(pd.extra_count);
+         g_in = pd.in.data() + first_in;
++        InExtra* g_ext = pd.extra.data() + first_extra;
+         if (prog->usable) {
+             DecItem it;
+             dec_item_for(it, L, prog, dc.data, dc.count);
+-            decode_item(it, g_in);
++            if (extra_each) it.flags |= kDecExtraEach;
++            decode_item(it, g_in, g_ext);
+         } else {
+             const uint8_t* p = dc.data;
+-            for (uint32_t i = 0; i < dc.count; i++) decode_vertex(L, p, g_in[i]);
++            for (uint32_t i = 0; i < dc.count; i++) decode_vertex(L, p, g_in[i], g_ext[i]);
+             if (L.nrm_desc) {
+                 const InVertex& last = g_in[dc.count - 1];
++                const InExtra& le = g_ext[dc.count - 1];
+                 memcpy(g_last_nrm, last.nrm, sizeof(g_last_nrm));
+-                if (L.nbt) { memcpy(g_last_bin, last.bin, sizeof(g_last_bin)); memcpy(g_last_tan, last.tan, sizeof(g_last_tan)); }
++                if (L.nbt) { memcpy(g_last_bin, le.bin, sizeof(g_last_bin)); memcpy(g_last_tan, le.tan, sizeof(g_last_tan)); }
+             }
+         }
+     }
+@@ -1880,6 +1927,8 @@ static void draw_impl(const DrawCall& dc) {
+     b.verts.resize(base + dc.count);
+     XfDraw d;
+     d.first_in = first_in;
++    d.first_extra = first_extra;
++    d.extra_each = extra_each;
+     d.first_out = base;
+     d.count = dc.count;
+     d.seq = g_draw_seq;
 -- 
 2.56.1.windows.1
 
