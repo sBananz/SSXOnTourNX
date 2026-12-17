@@ -10,6 +10,10 @@ endif()
 add_subdirectory(gcn-recomp)
 gcn_enable_languages()
 
+# Every thread's stack and the small-data bases are in main RAM: their accesses skip the
+# RAM test (checked per function instead, see gcn-recomp/recomp/recomp.py).
+set(GCN_RECOMP_BASES_IN_RAM ON)
+
 gcn_add_game(
   NAME ssxot
   TITLE "SSX On Tour"
