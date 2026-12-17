@@ -31,6 +31,10 @@ gcn_add_game(
   # Its token interrupt handler waited for the front end at every token (~3 ms a frame on
   # the Switch); delivered 8 ms after the write, the front end has nearly always passed it.
   TOKEN_DELAY_US 8000
+  # Its frame's draws arrive late and its token read waited for the front end to decode
+  # them all; decoded on a thread of their own, a race on the Switch 27.6 -> 28.4 fps (no
+  # decode at all: 30.9).
+  DECODE_THREAD
   # The Switch's GPU set the race's pace at internal scale 2 (31.0 fps, a quarter of its
   # seconds under 30); at 1.5 (960x792, about the handheld screen's 720 lines) 32.9 fps,
   # 5% under 30.
