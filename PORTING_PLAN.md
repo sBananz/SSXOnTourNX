@@ -37,6 +37,11 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
   draws Switch buttons at 4x into `textures/<hash>.rgba`, which the runtime swaps in.
   Hashes come from `GCN_TEXDUMP` (tex_<id>_<hash>.png). Z, L, R and Start icons not yet
   seen in a dump.
+- The race HUD's prompts are cells of one 256x256 sheet (57dd34af389687ed): the recover
+  prompt's red B (now drawn as Y, recovering being Y) and the monster-trick C stick (now the
+  right stick). They are patched as rectangles (`<hash>@x,y,w,h.rgba`, PATCHES in the tool),
+  the rest of the sheet staying the game's. Found with `GCN_DRAWLOG=<frame>` on a replay of
+  a session showing the prompt: the HUD draws are the last, orthographic ones.
 
 ## Speed (Switch)
 - Benchmark: an unpaced replay (`--fast`) of a recorded race, the race's frames over host
