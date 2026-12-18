@@ -13,3 +13,5 @@ MovieFilterBlock2D try
 MovieIdct try
 # The music decoder's resampler, natively (src/hle_music.cpp)
 MusicResample try
+# A find-or-add over a table of 44-byte records, natively (src/hle_table.cpp)
+TableFindOrAdd try

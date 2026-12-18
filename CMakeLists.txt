@@ -48,7 +48,9 @@ gcn_add_game(
   DOL_FIXUP ${CMAKE_SOURCE_DIR}/tools/abk_modules.py
   # A native version of the movie decoder's residual add (recomp/hle.txt).
   # And the music decoder's resampler (src/hle_music.cpp).
-  SOURCES ${CMAKE_SOURCE_DIR}/src/hle_movie.cpp ${CMAKE_SOURCE_DIR}/src/hle_music.cpp)
+  # And a find-or-add over a render table (src/hle_table.cpp).
+  SOURCES ${CMAKE_SOURCE_DIR}/src/hle_movie.cpp ${CMAKE_SOURCE_DIR}/src/hle_music.cpp
+          ${CMAKE_SOURCE_DIR}/src/hle_table.cpp)
 
 # Nintendo Switch: the same executable, packaged as a homebrew .nro (build_switch.sh).
 if(NINTENDO_SWITCH)
