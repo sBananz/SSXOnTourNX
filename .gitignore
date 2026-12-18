@@ -15,3 +15,6 @@ dist/
 # The port's replacements for disc files, made from the disc by tools/disc_files.py
 disc_files/
 textures/
+
+# Release backups: builds contain the game, never commit
+backups/
