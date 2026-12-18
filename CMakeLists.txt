@@ -47,7 +47,8 @@ gcn_add_game(
   # appends each distinct bank's code at canonical addresses (gcn-recomp docs/modules.md).
   DOL_FIXUP ${CMAKE_SOURCE_DIR}/tools/abk_modules.py
   # A native version of the movie decoder's residual add (recomp/hle.txt).
-  SOURCES ${CMAKE_SOURCE_DIR}/src/hle_movie.cpp)
+  # And the music decoder's resampler (src/hle_music.cpp).
+  SOURCES ${CMAKE_SOURCE_DIR}/src/hle_movie.cpp ${CMAKE_SOURCE_DIR}/src/hle_music.cpp)
 
 # Nintendo Switch: the same executable, packaged as a homebrew .nro (build_switch.sh).
 if(NINTENDO_SWITCH)

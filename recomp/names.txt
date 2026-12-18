@@ -17,3 +17,4 @@
 8035679C MovieFilterBlock
 80356820 MovieFilterBlock2D
 80356058 MovieIdct
+802A9DDC MusicResample

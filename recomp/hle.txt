@@ -11,3 +11,5 @@ MovieAddResidualS16 try
 MovieFilterBlock try
 MovieFilterBlock2D try
 MovieIdct try
+# The music decoder's resampler, natively (src/hle_music.cpp)
+MusicResample try
