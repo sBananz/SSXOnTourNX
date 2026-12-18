@@ -39,6 +39,9 @@ gcn_add_game(
   # seconds under 30); at 1.5 (960x792, about the handheld screen's 720 lines) 32.9 fps,
   # 5% under 30.
   SWITCH_SCALE 1.5
+  # Extras > Options > Game Settings > Display: 2 when Widescreen (an anamorphic 16:9
+  # picture: the race's projection is 4:3 wider), 0 when Normal.
+  WIDESCREEN_WORD 0x804D222C 2
   # Nintendo's labels, not the GameCube's positions: the Switch's A is the pad's A. The
   # four grabs are on the shoulders: ZL is the pad's Z, ZR presses L and R together (the
   # game's fourth grab); the riding layout itself is in tools/disc_files.py.
