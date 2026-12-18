@@ -15,5 +15,5 @@ MovieIdct try
 MusicResample try
 # A find-or-add over a table of 44-byte records, natively (src/hle_table.cpp)
 TableFindOrAdd try
-# Settings a fresh install starts with (src/hle_defaults.cpp)
-GameMain try
+# Settings a fresh install starts with: the game's defaults, then Widescreen (src/hle_defaults.cpp)
+OptionsDefaults try
