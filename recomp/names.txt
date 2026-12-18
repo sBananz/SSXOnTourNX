@@ -19,3 +19,4 @@
 80356058 MovieIdct
 802A9DDC MusicResample
 80223268 TableFindOrAdd
+80203DCC GameMain
