@@ -10,7 +10,8 @@
 #
 # Result: dist/switch/ssxot/ssxot.nro. Copy the ssxot folder to sdmc:/switch/ and put your
 # disc image in sdmc:/switch/ssxot/rom/. Start it from a game (hold R), not the album.
-# The build contains code translated from your copy of the game: keep it to yourself.
+# Players don't need this: the web installer (SSXOnTourNX-installer) makes the same folder
+# from their disc image with the released ssxot.nro.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"

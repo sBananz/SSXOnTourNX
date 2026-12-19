@@ -4,6 +4,13 @@ tutorial lessons' pad and the Controls screen's) with art/pro_controller.png, as
 textures (the runtime's GCN_TEXTURES, default textures/ beside the game).
 
   python tools/pad_pictures.py <out dir> [<image.iso>]
+  python tools/pad_pictures.py --installer <out dir>
+
+--installer writes what the web installer (SSXOnTourNX-installer) ships: every picture that
+needs nothing from the disc, and the Controls screen's new lines as a mask (paper_lines.mask,
+one byte a texel at SCALE times the paper's size). The installer reads the paper from the
+player's image and finishes it as read_paper, upscale and blend do here, in the same integer
+steps, so the two make the same bytes.
 
 The art is placed by matching its buttons to the GameCube pad's in the game's texture. The
 lessons' pointers are hidden (LESSON_POINTER).
@@ -209,6 +216,41 @@ def read_paper(iso):
     return Image.fromarray(lut[img], "RGBA")
 
 
+def upscale(img):
+    """The paper SCALE (4) times larger, in integers the installer repeats exactly: colours
+    weighted by alpha, each output texel the bilinear mix of the four nearest (weights in
+    eighths, edges clamped), the weighting then removed."""
+    a = np.asarray(img, np.int64)
+    h, w = a.shape[:2]
+    pre = a.copy()
+    pre[..., :3] = (a[..., :3] * a[..., 3:4] + 127) // 255
+    # Output texel 4i+j samples at i + (2j-3)/8: the texels i-1/i or i/i+1, weights in eighths.
+
+    def axis(n):
+        i = np.arange(n * 4) // 4
+        j = np.arange(n * 4) % 4
+        first = np.where(j < 2, i - 1, i)
+        frac = np.array([5, 7, 1, 3])[j]  # eighths of the second texel
+        return np.clip(first, 0, n - 1), np.clip(first + 1, 0, n - 1), frac
+    x0, x1, fx = axis(w)
+    y0, y1, fy = axis(h)
+    fx, fy = fx[None, :, None], fy[:, None, None]
+    p00, p01 = pre[y0][:, x0], pre[y0][:, x1]
+    p10, p11 = pre[y1][:, x0], pre[y1][:, x1]
+    v = ((8 - fy) * ((8 - fx) * p00 + fx * p01) + fy * ((8 - fx) * p10 + fx * p11) + 32) // 64
+    al = v[..., 3:4]
+    rgb = np.where(al > 0, np.minimum(255, (v[..., :3] * 255 + al // 2) // np.maximum(al, 1)), 0)
+    return np.concatenate([rgb, al], axis=2).astype(np.uint8)
+
+
+def blend(rgba, mask):
+    """The line colour laid over `rgba` through `mask` (0-255), in integers."""
+    a = rgba.astype(np.int64)
+    m = mask.astype(np.int64)[..., None]
+    src = np.array(LINE_RGB + (255,), np.int64)
+    return ((a * (255 - m) + src * m + 127) // 255).astype(np.uint8)
+
+
 def callouts(s, t):
     """The new lines, in the paper's texels: from where each of the game's left its label to
     the edge of the Switch button doing that job."""
@@ -236,7 +278,16 @@ SHOULDERS = {"L": (172, 72, 338, 112), "R": (542, 72, 708, 112), "ZL": (188, 22,
 OVER = {"R"}
 
 
+def line_mask(size, lines, width, to_texels=None, art_at=None):
+    """The lines' coverage (an L image of `size`, SCALE times its texture's size)."""
+    return _lines(Image.new("RGBA", size), lines, width, to_texels, art_at, mask_only=True)
+
+
 def draw_lines(im, lines, width, to_texels=None, art_at=None):
+    return _lines(im, lines, width, to_texels, art_at)
+
+
+def _lines(im, lines, width, to_texels=None, art_at=None, mask_only=False):
     """Draw `lines` (paper texels, `width` wide) onto `im` (SCALE times its texture's size),
     mapped into its texture's texels by `to_texels`; drawn four times larger again and
     reduced, for smooth edges. With `art_at` (the art's scale and offset in those texels),
@@ -272,11 +323,21 @@ def draw_lines(im, lines, width, to_texels=None, art_at=None):
                     d.ellipse((u - r, v - r, u + r, v + r), fill=0)
         layer = ImageChops.lighter(layer, one)
     mask = layer.resize(im.size, Image.LANCZOS)
+    if mask_only:
+        return mask
     im.paste(Image.new("RGBA", im.size, LINE_RGB + (255,)), (0, 0), mask)
     return im
 
 
+def paper_picture(paper, mask):
+    """The Controls screen's paper with the new lines: read_paper's image, upscaled, lined."""
+    return Image.fromarray(blend(upscale(paper), np.asarray(mask)), "RGBA")
+
+
 def main():
+    installer = len(sys.argv) == 3 and sys.argv[1] == "--installer"
+    if installer:
+        del sys.argv[1]
     if len(sys.argv) not in (2, 3):
         raise SystemExit(__doc__)
     out = sys.argv[1]
@@ -292,12 +353,16 @@ def main():
     n += 1
     s, t = fit(CONTROLS_TARGETS)
     pad = place(256, 256, s, t)
-    if iso:
+    if iso or installer:
         # The lines go on the paper, and on the pad as well where they cross it: it is drawn
         # over the paper.
         lines = callouts(s, t)
-        paper = read_paper(iso).resize((PAPER_SIZE[0] * SCALE, PAPER_SIZE[1] * SCALE), Image.BILINEAR)
-        write(out, "%016x" % PAPER, draw_lines(paper, lines, LINE_WIDTH))
+        mask = line_mask((PAPER_SIZE[0] * SCALE, PAPER_SIZE[1] * SCALE), lines, LINE_WIDTH)
+        if installer:
+            with open(os.path.join(out, "paper_lines.mask"), "wb") as f:
+                f.write(mask.tobytes())
+        else:
+            write(out, "%016x" % PAPER, paper_picture(read_paper(iso), mask))
         back = np.linalg.inv(PAD_TO_PAPER)
 
         def to_pad(p):
@@ -309,7 +374,7 @@ def main():
         n += 2
     write(out, "%016x" % CONTROLS, pad)
     n += 1
-    if not iso:
+    if not iso and not installer:
         print("pad_pictures: no disc image given, so the Controls screen keeps the game's callout lines")
     print("wrote %d pictures to %s" % (n, out))
 
