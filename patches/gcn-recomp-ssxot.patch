@@ -1,7 +1,7 @@
 From 87077bc040b6294889a3452d703a65470c016211 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:00:12 +0100
-Subject: [PATCH 01/68] Runtime fixes for a game that pages through the MMU and
+Subject: [PATCH 01/69] Runtime fixes for a game that pages through the MMU and
  loads code from data files
 
 - mmu: a DSI handler may end by OSLoadContext of the interrupted context instead of
@@ -231,7 +231,7 @@ index 2e32d6e..57bd7f0 100644
 From d066b155049d31f1b43112d622f8ac0c28e9dd71 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 04:20:00 +0100
-Subject: [PATCH 02/68] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
+Subject: [PATCH 02/69] Build for the Nintendo Switch (devkitPro: libnx, SDL2,
  Mesa GL ES)
 
 - platform: a libnx implementation. Guest memory is a virtmem reservation committed
@@ -581,7 +581,7 @@ index cfe5815..2810a49 100644
 From f0c27732428291dae874633c4da487fa88b446f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 10:55:40 +0100
-Subject: [PATCH 03/68] Switch: crash handler via libnx exception hook
+Subject: [PATCH 03/69] Switch: crash handler via libnx exception hook
  (pc/lr/callers as module offsets, then the fault report)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -665,7 +665,7 @@ index b53e53b..7d259f0 100644
 From d8c12f6442364520abe10393448c6ead5b5eeabe Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 11:20:56 +0100
-Subject: [PATCH 04/68] Switch: fix the first hardware boot
+Subject: [PATCH 04/69] Switch: fix the first hardware boot
 
 - std::thread::detach throws on libnx (newlib pthread_detach is ENOSYS): plat_detach()
   keeps the thread object instead; all detach() sites use it.
@@ -975,7 +975,7 @@ index 57bd7f0..9ae3070 100644
 From 6c83298e327126a1bc6648fba0142e12df4e73f2 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 13:43:50 +0100
-Subject: [PATCH 05/68] Switch: logs no longer stall the game; a host profiler;
+Subject: [PATCH 05/69] Switch: logs no longer stall the game; a host profiler;
  --env
 
 - Input log and stderr are buffered and flushed by a thread every 250 ms: on the Switch
@@ -1270,7 +1270,7 @@ index d11124f..0f38a11 100644
 From f1aa5cf46bf2ff0958ca82c21d9692dd0a4dd709 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:16:13 +0100
-Subject: [PATCH 06/68] Switch: sound survives level loads; saves no longer
+Subject: [PATCH 06/69] Switch: sound survives level loads; saves no longer
  stall
 
 - The audio device's thread (started by the audio library) now outranks the guest's
@@ -1675,7 +1675,7 @@ index 9ae3070..8905831 100644
 From 4ac04e158494aca373a002976bd8be140f6e8bce Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 14:39:45 +0100
-Subject: [PATCH 07/68] Switch: each busy thread role prefers a core of its own
+Subject: [PATCH 07/69] Switch: each busy thread role prefers a core of its own
 
 Horizon gives a runnable thread its core until it waits, and round-robin placement put
 roles on the frontend's core and each other's. The guest prefers core 1, the GX frontend
@@ -1741,7 +1741,7 @@ index 0fa29b5..1f5dd1d 100644
 From 2af3d6c41df7763d8ed26ef580538ede118b4cbd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 17:07:20 +0100
-Subject: [PATCH 08/68] Controller map, disc file and texture replacement,
+Subject: [PATCH 08/69] Controller map, disc file and texture replacement,
  unattended replays
 
 - PAD_MAP (gcn_add_game) / GCN_PAD_MAP: which pad buttons each game controller
@@ -2407,7 +2407,7 @@ index 8905831..4a91492 100644
 From 1889d94faaef2f3278c4871530e7c06218c29cc0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 09/68] Switch: exit cleanly, find replacement files, profile
+Subject: [PATCH 09/69] Switch: exit cleanly, find replacement files, profile
  into the log
 
 - Exit pauses the runtime's threads (the registered roles and the main
@@ -2715,7 +2715,7 @@ index 1f5dd1d..a5b7153 100644
 From 6c97d551eb5dca3fb81ec97a85709db91ca14890 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 11 Dec 2026 20:28:35 +0100
-Subject: [PATCH 10/68] Guest loads and stores: inline fast path for main RAM
+Subject: [PATCH 10/69] Guest loads and stores: inline fast path for main RAM
 
 An access to main RAM through the BATs is tested and done inline (an
 add, a compare, the access and a byte swap); registers, the page-table
@@ -2856,7 +2856,7 @@ index 727655a..6a5ca5c 100644
 From 05f36ca524a01273d36d49ad0f73ca6d26ee752c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 02:36:00 +0100
-Subject: [PATCH 11/68] Guest GPRs in C locals; hidden globals and PIE on
+Subject: [PATCH 11/69] Guest GPRs in C locals; hidden globals and PIE on
  Switch
 
 recomp.py keeps a function's GPRs in locals (GCN_RECOMP_LOCALS, default on; =check
@@ -3198,7 +3198,7 @@ index 6a5ca5c..70414b6 100644
 From 18bc1057d09af01025271199e5bf64329a98abc3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 11:09:48 +0100
-Subject: [PATCH 12/68] FPRs in locals, an options table, an inline TLB hit, a
+Subject: [PATCH 12/69] FPRs in locals, an options table, an inline TLB hit, a
  lazy switch log
 
 recomp.py keeps the FPRs in locals with the GPRs (ps0 as an FPR union, ps1 as a double;
@@ -3581,7 +3581,7 @@ index 4a91492..7645d76 100644
 From 218fe4610f347098dfd31f224dd802c2b236919a Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:01:04 +0100
-Subject: [PATCH 13/68] Generated code sees g_mem const, so it is not reloaded
+Subject: [PATCH 13/69] Generated code sees g_mem const, so it is not reloaded
  at every guest access
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3617,7 +3617,7 @@ index c256ba6..ed59632 100644
 From 7f437c2083fdfd42262ace9b8ca28d439889be39 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 14:53:33 +0100
-Subject: [PATCH 14/68] CR fields and XER[SO] in locals
+Subject: [PATCH 14/69] CR fields and XER[SO] in locals
 
 recomp.py keeps the CR fields and XER[SO] of a function in locals (crN, xso;
 GCN_RECOMP_CRLOCALS=0 turns it off), with CRB and SET_CRB written out on the field and the
@@ -3788,7 +3788,7 @@ index 501de1b..e47b186 100644
 From d35ba23422e219ab81b5ff1a05de44bdda51dcbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:09:47 +0100
-Subject: [PATCH 15/68] GCN_RECOMP_OPT: the generated code's optimisation flag
+Subject: [PATCH 15/69] GCN_RECOMP_OPT: the generated code's optimisation flag
  (default -O2; -Os measured slower)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -3820,7 +3820,7 @@ index 0dd6d2e..c99ea2c 100644
 From 968f263de44a1ab70ea8f6e68441d1e26b218a3c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 15:49:39 +0100
-Subject: [PATCH 16/68] CTR in a local, "try" HLE replacements with a native
+Subject: [PATCH 16/69] CTR in a local, "try" HLE replacements with a native
  sqrtf, lock-free idle event poll
 
 - recomp.py: the count register is kept in a C local like the GPRs; a counted loop
@@ -4074,7 +4074,7 @@ index 0000000..6191c28
 From a75dfb81c54ebe80d2ead41e46ab1499caeaaf07 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 16:49:37 +0100
-Subject: [PATCH 17/68] GCN_MEM_REG: guest memory base in x28 on AArch64
+Subject: [PATCH 17/69] GCN_MEM_REG: guest memory base in x28 on AArch64
  (default on for Switch); per-thread baton time
 
 - GCN_MEM_REG: everything the game build compiles reserves x28 (-ffixed-x28), the
@@ -4288,7 +4288,7 @@ index 7645d76..d91dda4 100644
 From db69c36c4100d1b35a70d5b1af4318284cebf28e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 17:56:35 +0100
-Subject: [PATCH 18/68] Force-inline the remaining load/store helpers (LDS16,
+Subject: [PATCH 18/69] Force-inline the remaining load/store helpers (LDS16,
  LDF32, STF32, byte-reversed)
 
 GCC had left out-of-line copies of these in a few dozen of the generated files.
@@ -4347,7 +4347,7 @@ index 22d1973..9497b18 100644
 From 958e7dc00468731ea05a9e6fc5845d42c52ef5b8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 20:58:11 +0100
-Subject: [PATCH 19/68] Unmasked RAM access through x28; module check compared
+Subject: [PATCH 19/69] Unmasked RAM access through x28; module check compared
  whole only after RAM changes
 
 - GCN_MEM_REG: x28 holds g_mem less 0x80000000, so a guest address in 0x80000000-
@@ -4532,7 +4532,7 @@ index d91dda4..c108d2a 100644
 From 9ace04c25061a4fd2f1204038b2791da970b233e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 21:17:10 +0100
-Subject: [PATCH 20/68] GCN_RECOMP_C_LAUNCHER: run the generated code's
+Subject: [PATCH 20/69] GCN_RECOMP_C_LAUNCHER: run the generated code's
  compiler through a launcher
 
 For compiling the generated code with another compiler than the runtime's.
@@ -4568,7 +4568,7 @@ index bd31779..c429a3b 100644
 From 405dbc8e30f81ce0f63660f5a10491f715602ce8 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 12 Dec 2026 22:55:22 +0100
-Subject: [PATCH 21/68] Locals: volatile-only reload after ABI-keeping calls,
+Subject: [PATCH 21/69] Locals: volatile-only reload after ABI-keeping calls,
  write back only changed registers
 
 After a guest call, r1, r14-r31, f14-f31 and cr2-cr4 are kept: the ABI has the callee
@@ -4906,7 +4906,7 @@ index c108d2a..fb9d605 100644
 From a83c4fa9859ea08489efbdc94f764757c93825b3 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:39:38 +0100
-Subject: [PATCH 22/68] Diagnostics: per-thread CPU time beside baton hold,
+Subject: [PATCH 22/69] Diagnostics: per-thread CPU time beside baton hold,
  guest call-stack sampler; 2 MB guest RAM on Switch
 
 GCN_SWITCHLOG shows the CPU time each guest thread ran while holding the baton
@@ -5140,7 +5140,7 @@ index fb9d605..9327a51 100644
 From fd8db2aa33861befdc547616699b2c70f2ec7046 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 00:48:14 +0100
-Subject: [PATCH 23/68] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
+Subject: [PATCH 23/69] gcn_add_game DRAW_SYNC_LAG: a game's token reads see a
  GPU a frame behind
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5225,7 +5225,7 @@ index 2c1bab2..1feaec9 100644
 From e367cc4b17b806334e582ba1af24012204d281c9 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 01:20:03 +0100
-Subject: [PATCH 24/68] Token reads in the interrupt get the raising token;
+Subject: [PATCH 24/69] Token reads in the interrupt get the raising token;
  optional token latency
 
 With draw-sync lag on, the SDK's token interrupt handler read a lagged token, and a game
@@ -5403,7 +5403,7 @@ index 0231d4d..84a2e14 100644
 From 28bc1434d71b37d181350cee4a2ea80cfa1f284e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 02:25:57 +0100
-Subject: [PATCH 25/68] Read GCN_CATCHUP, GCN_GUARD and GCN_MTXLOG on first
+Subject: [PATCH 25/69] Read GCN_CATCHUP, GCN_GUARD and GCN_MTXLOG on first
  use, not at static init
 
 A homebrew loader hands the program its environment from main, so a setting read
@@ -5484,7 +5484,7 @@ index 9327a51..a0c5608 100644
 From dbf382efd8c69fce61e3d194ad17044e7b46427e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 02:37:32 +0100
-Subject: [PATCH 26/68] Game options NO_CATCHUP and TOKEN_DELAY_US
+Subject: [PATCH 26/69] Game options NO_CATCHUP and TOKEN_DELAY_US
 
 A game stepping a fixed amount per frame gains nothing from the clock catching up: the
 jump makes a slightly long frame miss a whole retrace, and the sound owed arrives in a
@@ -5608,7 +5608,7 @@ index 6708e2d..f4ed67f 100644
 From 6d1a66616579bc9ebfeed839a405fb503002fdff Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 03:03:44 +0100
-Subject: [PATCH 27/68] Indirect lookups use the coordinate's own scale; snap
+Subject: [PATCH 27/69] Indirect lookups use the coordinate's own scale; snap
  point-sampled maps
 
 An indirect stage reads its map at the coordinate scaled by SU_SSIZE/TSIZE, not by the
@@ -5770,7 +5770,7 @@ index 6cc4a01..9f34539 100644
 From a4a71b0845fea94d419dd1efdcda8144c455f0d7 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 03:15:03 +0100
-Subject: [PATCH 28/68] Integer psq formats inline on the locals
+Subject: [PATCH 28/69] Integer psq formats inline on the locals
 
 Quantised loads and stores of u8/u16/s8/s16 called out of line, writing every live
 register back first, in loops made of nothing else (a movie decoder's pixel work). Now
@@ -5855,7 +5855,7 @@ index d5343bc..66dd4c3 100644
 From 47e3b694ae5ad96c17b2adf987d8c52e54901da0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 19:37:33 +0100
-Subject: [PATCH 29/68] AX stats: host time per frame of the command lists;
+Subject: [PATCH 29/69] AX stats: host time per frame of the command lists;
  GCN_AXSTATS read on first use
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -5930,7 +5930,7 @@ index a638a8f..8711000 100644
 From 89f59a83348f4bc51b6a5c83f356d94c11c0f9d1 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 20:10:33 +0100
-Subject: [PATCH 30/68] Profile-guided optimisation of the generated code
+Subject: [PATCH 30/69] Profile-guided optimisation of the generated code
  (GCN_RECOMP_PGO_GEN/USE); replays keep the console awake
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -6083,7 +6083,7 @@ index b2d36a1..c8b6649 100644
 From f0e30ab61cb3268c5ff15989e969415e3abd6609 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sun, 13 Dec 2026 20:17:04 +0100
-Subject: [PATCH 31/68] AX: parameter blocks and buffers moved in one piece,
+Subject: [PATCH 31/69] AX: parameter blocks and buffers moved in one piece,
  decoder state in locals, silent sends skipped
 
 The mixer's host time falls from 8.8 to 5.1 us a 5 ms frame on a race replay; the audio
@@ -6375,7 +6375,7 @@ index 8711000..5f07d8c 100644
 From 3293756ed96e3c6220b787c5bd2af9d448bff37f Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Mon, 14 Dec 2026 01:27:21 +0100
-Subject: [PATCH 32/68] PGO use: a profile that no longer matches a function
+Subject: [PATCH 32/69] PGO use: a profile that no longer matches a function
  warns instead of failing the build
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -6403,7 +6403,7 @@ index 012b0cc..1674a5f 100644
 From bc30db39a829a7d761e0fb887d1c1b41dd54e39e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Mon, 14 Dec 2026 01:54:06 +0100
-Subject: [PATCH 33/68] GX front end: chunks handed over through lock-free
+Subject: [PATCH 33/69] GX front end: chunks handed over through lock-free
  rings; the mutex only for waiting
 
 On the Switch, a contended mutex is a kernel wait and a wake-up, and with the queue under
@@ -6592,7 +6592,7 @@ index 82d1f3a..b93896a 100644
 From 3ab9b90c0967a72deab925297371eeaff9705640 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Mon, 14 Dec 2026 18:06:08 +0100
-Subject: [PATCH 34/68] PGO covers the runtime's graphics and hardware models;
+Subject: [PATCH 34/69] PGO covers the runtime's graphics and hardware models;
  GCN_EXIT_AT_FRAME
 
 The GX front end, the vertex transform and the audio mixer take the same profile as
@@ -6739,7 +6739,7 @@ index e1b0fe3..678bfd4 100644
 From fcbb3b8381ab28d48dbe5934f4382f108d2300b6 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 00:12:20 +0100
-Subject: [PATCH 35/68] Switch: guest memory reservation falls back to page
+Subject: [PATCH 35/69] Switch: guest memory reservation falls back to page
  alignment
 
 The reservation took only a 2 MB aligned spot. A thread stack libnx placed at random could
@@ -6807,7 +6807,7 @@ index fe9de6c..96e7c37 100644
 From f915a1e3c0abe7f50a2a124e47ea2a61af020aba Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 00:29:37 +0100
-Subject: [PATCH 36/68] Fractional internal scale (--scale=1.5)
+Subject: [PATCH 36/69] Fractional internal scale (--scale=1.5)
 
 The EFB's internal scale is a float. Rectangles in EFB pixels (scissor, copies, clears,
 XFB strips) are scaled edge by edge with rounding so neighbours still meet, and a copy's
@@ -7178,7 +7178,7 @@ index 678bfd4..bece1e2 100644
 From 60302d66ba5acf6a9f4d79555f0c44bcb7e1e734 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 01:26:38 +0100
-Subject: [PATCH 37/68] gcn_add_game SWITCH_SCALE: the internal scale a Switch
+Subject: [PATCH 37/69] gcn_add_game SWITCH_SCALE: the internal scale a Switch
  build renders at
 
 Default 2 as elsewhere; may be fractional. --scale still overrides it.
@@ -7244,7 +7244,7 @@ index bece1e2..4f55a61 100644
 From 02b11b8d590e8f199a5f600d698d9825636f71fc Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 03:01:07 +0100
-Subject: [PATCH 38/68] Texture lookups keep each texture's palette hash until
+Subject: [PATCH 38/69] Texture lookups keep each texture's palette hash until
  its palette changes
 
 An indexed texture's palette was hashed at every lookup, entry by entry over the entries
@@ -7413,7 +7413,7 @@ index 762be1d..4245f56 100644
 From 2c77b610e85a5759769547d1359dd582c86181e0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 12:53:09 +0100
-Subject: [PATCH 39/68] Start the host profiler after guest memory is reserved
+Subject: [PATCH 39/69] Start the host profiler after guest memory is reserved
 
 On the Switch the sampler's thread stack is placed at random in the stack region,
 where the guest's memory is reserved too, and could split the only gap big enough
@@ -7454,7 +7454,7 @@ index 4f55a61..be878e0 100644
 From 8feb725889b50b291c06d71656be4bad9cff17ff Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Tue, 15 Dec 2026 15:54:20 +0100
-Subject: [PATCH 40/68] CI4/CI8 textures: palette decoded once per level, CI8
+Subject: [PATCH 40/69] CI4/CI8 textures: palette decoded once per level, CI8
  index scan without a chain
 
 A movie drawn as CI8 textures new every frame had the front end decode each texel
@@ -7532,7 +7532,7 @@ index 1d70c4f..a82a0b3 100644
 From e2bfd363d1a87da8ca6e7ccb006b3bff9bc3f43e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 02:09:34 +0100
-Subject: [PATCH 41/68] Translator: the GQRs a function's quantised psq
+Subject: [PATCH 41/69] Translator: the GQRs a function's quantised psq
  accesses read, in locals
 
 A run of accesses through one GQR shares its format and scale decode. Exact: frames, RAM
@@ -7584,7 +7584,7 @@ index 95b3b5d..72f3772 100644
 From 0f60c2c356520a1a80f42faf241823b98dbbf0f0 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 10:47:45 +0100
-Subject: [PATCH 42/68] Switch: reserve guest RAM and locked cache apart when
+Subject: [PATCH 42/69] Switch: reserve guest RAM and locked cache apart when
  no gap fits both; GCN_PROFILE_UNTIL
 
 A run died at boot with the largest free gap in the stack region 3 MB short of the
@@ -7737,7 +7737,7 @@ index c8b6649..da5f364 100644
 From 9af6007438c06707a69db4550e573e7d72608c93 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 13:14:15 +0100
-Subject: [PATCH 43/68] DSI log line moves to the HW category (off by default):
+Subject: [PATCH 43/69] DSI log line moves to the HW category (off by default):
  on-demand paging logged thousands a second
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -7767,7 +7767,7 @@ index eaff946..084f12d 100644
 From 3d19ce988d69a2ba47489cfafa15fd8cc365e468 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 15:32:27 +0100
-Subject: [PATCH 44/68] Polling loops counted a whole pass at a time (spin.txt,
+Subject: [PATCH 44/69] Polling loops counted a whole pass at a time (spin.txt,
  SPIN_CHECK, spin_skip)
 
 A loop that only polls -- each pass reads the same state, writes the same values and checks
@@ -7912,7 +7912,7 @@ index 66dd4c3..d97c439 100644
 From 5522321ad169bfb740df18c8267e0c7186771082 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 16:55:31 +0100
-Subject: [PATCH 45/68] Module instances compared whole again only after a
+Subject: [PATCH 45/69] Module instances compared whole again only after a
  write over them; GCN_RECOMP_PGO_COLD_SIZE
 
 modules_ram_written takes the range written: an instance is marked stale only when the
@@ -8104,7 +8104,7 @@ index a0c5608..6832860 100644
 From 32866dae3f4939c969a2aa899be28ab2b836fa8e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 17:09:31 +0100
-Subject: [PATCH 46/68] call_indirect asks linked REL sections before trying a
+Subject: [PATCH 46/69] call_indirect asks linked REL sections before trying a
  new module binding
 
 An indirect call into a relocatable module the game linked went first to modules_bind,
@@ -8152,7 +8152,7 @@ index 65a27eb..6905fc6 100644
 From 2874530e72cb2a97a7d407111e8a845fa6d1664c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 17:11:23 +0100
-Subject: [PATCH 47/68] clock_pace reads the host clock at most once per 0.25
+Subject: [PATCH 47/69] clock_pace reads the host clock at most once per 0.25
  ms of virtual time
 
 It runs whenever an event is due, and a game whose DMA completes thousands of times a
@@ -8197,7 +8197,7 @@ index 6905fc6..8e43d68 100644
 From 23191991b51002660f113eb34f9de39e94f2aeb9 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 17:19:24 +0100
-Subject: [PATCH 48/68] Stores into the write-gather pipe skip the rare path's
+Subject: [PATCH 48/69] Stores into the write-gather pipe skip the rare path's
  write-back in localized code
 
 A store off the RAM view in a function that keeps the registers in locals wrote the stack
@@ -8251,7 +8251,7 @@ index d97c439..9d05f52 100644
 From e60f8c21f5d27ee7b2baaa6960870a0df2f8391c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Wed, 16 Dec 2026 17:41:02 +0100
-Subject: [PATCH 49/68] Accesses to paged memory the TLB maps skip the rare
+Subject: [PATCH 49/69] Accesses to paged memory the TLB maps skip the rare
  path's write-back in localized code
 
 An access off the RAM view to a page the TLB already maps (gcn_vm_off's hit) reads or
@@ -8341,7 +8341,7 @@ index 9d05f52..c70a074 100644
 From b4126f7db729b2f89710738ea5d3f45624892b82 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 09:28:06 +0100
-Subject: [PATCH 50/68] TLB-hit load/store helpers out of line, once per file
+Subject: [PATCH 50/69] TLB-hit load/store helpers out of line, once per file
 
 Inline at every guest access, the rare paths grew the Switch build from
 69 to 111 MB with no speed gain; out of line it is 94 MB (84 MB with a
@@ -8391,7 +8391,7 @@ index c70a074..2018e18 100644
 From f39dad09a52dde24b52a269b28be63ecdc8facbb Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 09:49:10 +0100
-Subject: [PATCH 51/68] Vertex decode as a per-layout program of fused
+Subject: [PATCH 51/69] Vertex decode as a per-layout program of fused
  attribute steps
 
 Each attribute of a layout becomes one step specialised for its descriptor,
@@ -8605,7 +8605,7 @@ index 4245f56..e623406 100644
 From b8e7d59007ecd53c2f96b64e1c455f514036961c Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 09:49:11 +0100
-Subject: [PATCH 52/68] Module spot check as plain word compares for instances
+Subject: [PATCH 52/69] Module spot check as plain word compares for instances
  in RAM
 
 instance_valid runs on every call into a bound module; its eight-word check
@@ -8675,7 +8675,7 @@ index b9db81b..466ce3c 100644
 From 48038393833e7513487fbca5fa191ec7b9737b41 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 12:38:23 +0100
-Subject: [PATCH 53/68] Stack and small-data accesses without the RAM test
+Subject: [PATCH 53/69] Stack and small-data accesses without the RAM test
  (GCN_RECOMP_BASES_IN_RAM)
 
 An opt-in recompiler option: accesses through r1, r2 and r13 in a function that keeps
@@ -8895,7 +8895,7 @@ index 2018e18..1ae5dc1 100644
 From 3765b8fa760930365e10bd08f97772adfa503292 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 12:48:53 +0100
-Subject: [PATCH 54/68] Module bind: score candidates on RAM directly, stop
+Subject: [PATCH 54/69] Module bind: score candidates on RAM directly, stop
  once one cannot qualify
 
 match_score called guest_equals per word for every candidate, and every module
@@ -8965,7 +8965,7 @@ index 466ce3c..64fba7c 100644
 From e59936267428975551c3520d19fe937203113901 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 17:26:54 +0100
-Subject: [PATCH 55/68] Single-precision arithmetic on float operands in float
+Subject: [PATCH 55/69] Single-precision arithmetic on float operands in float
  (GCN_RECOMP_FLOAT_NARROW)
 
 A single add, subtract, multiply or divide is the double operation rounded
@@ -9278,7 +9278,7 @@ index 295e4dc..441aab2 100644
 From 9f26289102758f93c7122652d52bcb88b30ce09b Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Thu, 17 Dec 2026 19:31:20 +0100
-Subject: [PATCH 56/68] Vertex decode on a thread of its own beside the GX
+Subject: [PATCH 56/69] Vertex decode on a thread of its own beside the GX
  front end (DECODE_THREAD)
 
 A game that builds its frame and then reads a draw-sync token waited for the
@@ -9984,7 +9984,7 @@ index b772fe2..fe53c52 100644
 From 9f5a365d854e84d568f12031301d94b715f9f9bd Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 00:16:05 +0100
-Subject: [PATCH 57/68] Decoded vertex in one cache line: rarely set fields in
+Subject: [PATCH 57/69] Decoded vertex in one cache line: rarely set fields in
  InExtra
 
 InVertex was 136 bytes, most of it the binormal, tangent and texcoords 2-7
@@ -10362,7 +10362,7 @@ index f68b3ee..c59de1b 100644
 From 2b43481d8cff13292f66589aea862026b798b519 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 00:46:53 +0100
-Subject: [PATCH 58/68] Skim copies runs of commands rather than one insert per
+Subject: [PATCH 58/69] Skim copies runs of commands rather than one insert per
  command
 
 The guest thread's skim copied each complete GX command into the front end's
@@ -10441,7 +10441,7 @@ index 06a3d91..9d088ab 100644
 From 16e67a801a9d23ca01753a6efdfd995ceb499b2e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 02:52:16 +0100
-Subject: [PATCH 59/68] clock_pace paces again; a shortfall is forgiven at once
+Subject: [PATCH 59/69] clock_pace paces again; a shortfall is forgiven at once
  without catch-up
 
 2874530 started the last-paced time at INT64_MIN, so virt_ns - s_paced_at overflowed
@@ -10509,7 +10509,7 @@ index bd6f8c8..5becc48 100644
 From f0d71c06ce224f09e145d4186a603566527da441 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 03:29:58 +0100
-Subject: [PATCH 60/68] Replacement textures can patch a rectangle:
+Subject: [PATCH 60/69] Replacement textures can patch a rectangle:
  <hash>@x,y,w,h.rgba
 
 One picture in a sheet of them changes without shipping the rest of the sheet: the
@@ -10719,7 +10719,7 @@ index a82a0b3..7f3edb8 100644
 From e336531d89adc47e8d622a2bd0a5bbc7c2d39d23 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 09:20:40 +0100
-Subject: [PATCH 61/68] clock_pace: keep banking shortfalls (forgiving each at
+Subject: [PATCH 61/69] clock_pace: keep banking shortfalls (forgiving each at
  once ran late frames at 70% speed)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -10768,7 +10768,7 @@ index 5becc48..c815e70 100644
 From 6aa29b0d375222a9f5770740352dc52511504f36 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 11:52:40 +0100
-Subject: [PATCH 62/68] Front-end waits: check without the lock first;
+Subject: [PATCH 62/69] Front-end waits: check without the lock first;
  GCN_STALLS counts the ones that waited
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -10835,7 +10835,7 @@ index d1a4d49..a6c642e 100644
 From 079ae33340acaf8b858c25d7c8dc4c2f515ccb4e Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 12:17:32 +0100
-Subject: [PATCH 63/68] GCN_STALLS: split the front-end waits into parsing and
+Subject: [PATCH 63/69] GCN_STALLS: split the front-end waits into parsing and
  decoding, with their time
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -10930,7 +10930,7 @@ index a6c642e..2c3e585 100644
 From 3cfe3d2cc7c4c47b7459e13a79338911e7de2b4d Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 13:35:52 +0100
-Subject: [PATCH 64/68] Switch: feed audout directly with queued buffers (SDL's
+Subject: [PATCH 64/69] Switch: feed audout directly with queued buffers (SDL's
  one-buffer driver crackled)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -11114,7 +11114,7 @@ index 279ae65..3955b96 100644
 From 9df1d6952591fd63f75947a90b8813cf2fcbf50d Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 13:43:46 +0100
-Subject: [PATCH 65/68] GCN_PACE_FROM_FRAME: unpaced until a frame, then paced
+Subject: [PATCH 65/69] GCN_PACE_FROM_FRAME: unpaced until a frame, then paced
  from there
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -11173,7 +11173,7 @@ index c815e70..2a026a3 100644
 From d0b8ff348304b2f8dfb82bf1827b550b46c5711d Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Fri, 18 Dec 2026 16:54:39 +0100
-Subject: [PATCH 66/68] Output aspect: 16:9 for a game's anamorphic widescreen,
+Subject: [PATCH 66/69] Output aspect: 16:9 for a game's anamorphic widescreen,
  Switch window 16:9
 
 gx::render_set_output_aspect sets the shape the frame is boxed to (4:3 by
@@ -11363,7 +11363,7 @@ index 767fb8d..35e3d32 100644
 From 70ea3ff7655f32c46464e55e7fcef28d15d5b9b9 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 19 Dec 2026 02:30:21 +0100
-Subject: [PATCH 67/68] Stall report, and no rumble from a stopped game
+Subject: [PATCH 67/69] Stall report, and no rumble from a stopped game
 
 A game that hands over no frame for 3 s logs each guest thread's
 backtrace once ([stall], the --sample walk, now debug_report_threads).
@@ -11545,7 +11545,7 @@ index 6832860..1df91be 100644
 From e4191db17d2931be59ff52755ebfcd15d39668e7 Mon Sep 17 00:00:00 2001
 From: shaun <shaunmunda@gmail.com>
 Date: Sat, 19 Dec 2026 03:39:49 +0100
-Subject: [PATCH 68/68] Break the FIFO overflow / GP breakpoint deadlock
+Subject: [PATCH 68/69] Break the FIFO overflow / GP breakpoint deadlock
  (FIFO_BP_RELEASE)
 
 A game that keeps the GP a frame behind with a breakpoint deadlocks when
@@ -11797,6 +11797,369 @@ index f4ed67f..1d3dfb2 100644
  uint16_t pe_read16(uint32_t off); void pe_write16(uint32_t off, uint16_t v);
  void gp_write8(uint8_t v); void gp_write16(uint16_t v); void gp_write32(uint32_t v);
  uint32_t efb_peek(uint32_t addr); void efb_poke(uint32_t addr, uint32_t v);
+-- 
+2.56.1.windows.1
+
+
+From 5ad32317b39619122f391998b04bf4b8c8d5c913 Mon Sep 17 00:00:00 2001
+From: shaun <shaunmunda@gmail.com>
+Date: Sat, 19 Dec 2026 07:05:05 +0100
+Subject: [PATCH 69/69] Audio time stretch: AUDIO_STRETCH keeps the sound going
+ when the host falls behind
+
+The ring is filled in guest time and drained in real time; a guest held below full
+speed for seconds runs it dry again and again. With the stretch on, the sound is
+played at the rate the guest delivers it (WSOLA, pitch kept), steered back to the
+cushion, engaging below 97% and letting go above 98.5%. Host side only: frames and
+RAM unchanged. Default off; gcn_add_game(AUDIO_STRETCH) or GCN_AUDIO_STRETCH=1.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ CMakeLists.txt      |   8 +-
+ docs/diagnostics.md |  11 +++
+ runtime/audio.cpp   | 222 +++++++++++++++++++++++++++++++++++++++++++-
+ runtime/main.cpp    |   5 +
+ 4 files changed, 244 insertions(+), 2 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b5106c8..43b8dbe 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -191,6 +191,9 @@ endmacro()
+ #   [FIFO_BP_RELEASE]          the GP runs past a breakpoint it is held at once the FIFO has
+ #                              overflowed for three fields, rather than the game freezing
+ #                              (gx::set_overflow_breakpoint_release; GCN_FIFO_BP_RELEASE=0|1)
++#   [AUDIO_STRETCH]            while the host keeps the guest below full speed, its sound is
++#                              stretched to fill the time, pitch kept, rather than running out
++#                              (audio_set_stretch; GCN_AUDIO_STRETCH=0|1)
+ #   [TOKEN_DELAY_US <us>]      draw-sync tokens arrive this long after the write
+ #                              (gx::set_token_delay_us; GCN_GX_TOKEN_DELAY_US overrides it)
+ #   [DECODE_THREAD]            vertex decode on a thread of its own beside the GX front end
+@@ -248,7 +251,7 @@ else()
+ endif()
+ 
+ function(gcn_add_game)
+-  cmake_parse_arguments(G "DRAW_SYNC_LAG;NO_CATCHUP;DECODE_THREAD;FIFO_BP_RELEASE" "TOKEN_DELAY_US;SWITCH_SCALE;NAME;TITLE;LABEL;DISC_ID;DOL_SHA1;SYMBOLS;TABLES;FPS;PAD_MAP;IMAGE_DIR;ANDROID_PACKAGE;VISIONOS_BUNDLE_ID;DOL_FIXUP;REL_SYMBOLS;SHADER_KEYS" "SOURCES;RELS;REL_RUNTIME;WIDESCREEN_WORD" ${ARGN})
++  cmake_parse_arguments(G "DRAW_SYNC_LAG;NO_CATCHUP;DECODE_THREAD;FIFO_BP_RELEASE;AUDIO_STRETCH" "TOKEN_DELAY_US;SWITCH_SCALE;NAME;TITLE;LABEL;DISC_ID;DOL_SHA1;SYMBOLS;TABLES;FPS;PAD_MAP;IMAGE_DIR;ANDROID_PACKAGE;VISIONOS_BUNDLE_ID;DOL_FIXUP;REL_SYMBOLS;SHADER_KEYS" "SOURCES;RELS;REL_RUNTIME;WIDESCREEN_WORD" ${ARGN})
+   if(NOT G_LABEL)
+     set(G_LABEL "${G_TITLE}")
+   endif()
+@@ -617,6 +620,9 @@ function(gcn_add_game)
+   if(G_FIFO_BP_RELEASE)
+     list(APPEND GCN_ENTRY_DEFS GCN_DEFAULT_FIFO_BP_RELEASE=1)
+   endif()
++  if(G_AUDIO_STRETCH)
++    list(APPEND GCN_ENTRY_DEFS GCN_DEFAULT_AUDIO_STRETCH=1)
++  endif()
+   if(G_NO_CATCHUP)
+     list(APPEND GCN_ENTRY_DEFS GCN_DEFAULT_NO_CATCHUP=1)
+   endif()
+diff --git a/docs/diagnostics.md b/docs/diagnostics.md
+index 7722c77..73a26bb 100644
+--- a/docs/diagnostics.md
++++ b/docs/diagnostics.md
+@@ -404,6 +404,17 @@ default and `GCN_AUDIO_CUSHION_MS` to change it. Running dry, it stays silent un
+ whole cushion is back, so every underrun is a gap at least that long; 60 ms, as it was, did
+ not ride through the 40-60 ms a guest waits on a slow render stage.
+ 
++The ring is filled in guest time and drained in real time, so a host that keeps the guest
++below full speed for seconds at a time (a heavy scene, a slow load) runs it dry over and
++over, however big the cushion: the sound drops out and comes back in pieces. A game's
++`AUDIO_STRETCH` (`audio_set_stretch`, `GCN_AUDIO_STRETCH=0|1`) plays it slower instead,
++stretched in time with the pitch kept (WSOLA, 32 ms windows), at the rate the guest is
++delivering it, steered back towards the cushion. It engages below 97% and lets go above
++98.5%. Nearer full speed than that, the resampler's half-percent trim does it alone, so the
++samples come through untouched. Host side only: frames, RAM and replays are the same with it
++on or off. With `GCN_AXSTATS` the ring line shows the measured rate and the speed it is
++playing at. To try it on a fast machine, `GCN_TIMESCALE=0.7` runs the guest at 70%.
++
+ On the Switch the device is fed by audout directly (`audio_sdl.cpp`), not SDL's driver,
+ which handed the device one buffer and mixed the next only once it had played: a callback
+ thread late by a busy frame left the device dry for a moment, heard as crackle that a
+diff --git a/runtime/audio.cpp b/runtime/audio.cpp
+index 18cb340..7cd8d7f 100644
+--- a/runtime/audio.cpp
++++ b/runtime/audio.cpp
+@@ -10,6 +10,8 @@
+ #include <algorithm>
+ #include <atomic>
+ #include <chrono>
++#include <cmath>
++#include <cstring>
+ #include <mutex>
+ #include <vector>
+ 
+@@ -51,6 +53,7 @@ static double g_dma_pos;  // fractional read position for resampling
+ static bool g_ring_filling = true;  // silent until the cushion is (back) in hand
+ static double g_ring_avg;  // smoothed fill level, which the resampling rate steers by
+ static int g_stat_underruns;
++static uint64_t g_pushed_total;  // frames the guest has delivered, for the time stretch
+ static size_t g_stat_min_fill = SIZE_MAX;   // the lowest level a callback found, since asked
+ 
+ // GCN_AXSTATS: where the device callback is, and when it last came or went, so a device
+@@ -88,6 +91,7 @@ void audio_push_dma(const int16_t* samples_be, uint32_t frames) {
+         g_ring_w = (g_ring_w + 1) % cap;
+         g_ring_count++;
+     }
++    g_pushed_total += frames;
+ }
+ 
+ // ---- DTK (DVD streaming ADPCM) ----
+@@ -160,6 +164,220 @@ void audio_ring_stats(int* underruns, int* min_fill_ms) {
+     g_stat_min_fill = SIZE_MAX;
+ }
+ 
++// ---- Time stretch (audio_set_stretch; off unless the game or GCN_AUDIO_STRETCH turns it on) ----
++//
++// The ring is fed in guest time and drained in real time. A host that cannot keep the
++// guest at full speed for a while -- a heavy scene, a load the translation is slow at --
++// has the guest make 0.7 s of sound in a second of real time, and the ring runs dry over
++// and over: the sound drops out and comes back in pieces. Nothing the guest makes can be
++// sped up without changing what the guest sees, so this plays what there is, slower:
++// stretched in time with its pitch kept (WSOLA: overlapped 32 ms windows, each placed where
++// it best carries on from the one before), at the rate the guest is delivering it. At full
++// speed the windows line up end to end and the samples come through untouched. Host side
++// only: the guest, its replays and its frames are the same with it on or off.
++static bool g_stretch_on;
++void audio_set_stretch(bool on) { g_stretch_on = on; }
++
++namespace {
++constexpr int ST_N = 1024;        // window, 32 ms at 32 kHz
++constexpr int ST_HS = ST_N / 2;   // output hop: windows overlap by half
++constexpr int ST_D = 256;         // how far either side of its ideal place a window may go
++constexpr double ST_MIN = 0.25;   // the slowest it plays
++constexpr double ST_MAX = 1.05;
++struct Stretch {
++    std::vector<float> in;        // stereo input taken from the ring, from absolute frame in_base
++    int64_t in_base = 0;
++    double p = 0;                 // where the next window would go at the current tempo
++    int64_t prev = -1;            // where the last one went; -1, none since a restart
++    float acc[2 * ST_N] = {};     // overlap-add
++    std::vector<float> out;       // finished stereo, read by the resampler
++    size_t out_pos = 0;           // in frames
++    double rate = 1.0;            // guest frames delivered per frame played: got / due
++    double got = 0, due = 0;      // smoothed frames delivered, and the guest's rate times the time
++    double fill = 0;              // smoothed frames in hand
++    uint64_t pushed_seen = 0;
++    bool stretching = false;
++};
++Stretch g_st;
++float g_hann[ST_N];
++}  // namespace
++
++static int64_t st_in_end() { return g_st.in_base + (int64_t)(g_st.in.size() / 2); }
++
++// Move up to n frames from the ring onto the end of the window input.
++static void st_take(size_t n) {
++    std::lock_guard<std::mutex> lk(g_ring_mutex);
++    const size_t cap = g_ring.size() / 2;
++    n = std::min(n, g_ring_count);
++    for (size_t i = 0; i < n; i++) {
++        g_st.in.push_back(g_ring[2 * g_ring_r]);
++        g_st.in.push_back(g_ring[2 * g_ring_r + 1]);
++        g_ring_r = (g_ring_r + 1) % cap;
++    }
++    g_ring_count -= n;
++}
++
++// Start again from the input in hand: at the start, and after a dry spell.
++static void st_restart() {
++    const int64_t keep = std::clamp<int64_t>((int64_t)g_st.p, g_st.in_base, st_in_end());
++    g_st.in.erase(g_st.in.begin(), g_st.in.begin() + 2 * (size_t)(keep - g_st.in_base));
++    g_st.in_base = keep;
++    g_st.p = (double)keep;
++    g_st.prev = -1;
++    std::fill(std::begin(g_st.acc), std::end(g_st.acc), 0.f);
++}
++
++// One window: place it, add it in, and finish ST_HS frames of output. False if the guest
++// has not delivered enough for it (the ring ran dry).
++static bool st_hop(double tempo) {
++    const int64_t pi = (int64_t)std::llround(g_st.p);
++    const int64_t cont = g_st.prev >= 0 ? g_st.prev + ST_HS : -1;  // where the last window carries on
++    const bool exact = tempo == 1.0 && cont >= 0;
++    const int64_t need = exact ? cont + ST_N : std::max(pi + ST_D + ST_N, cont + ST_N);
++    if (need > st_in_end()) st_take((size_t)(need - st_in_end()));
++    if (need > st_in_end()) return false;
++    const float* in = g_st.in.data();
++    auto mono = [&](int64_t at) {
++        const size_t i = (size_t)(at - g_st.in_base);
++        return (double)in[2 * i] + in[2 * i + 1];
++    };
++    int64_t q = pi;
++    if (exact) {
++        q = cont;
++    } else if (cont >= 0) {
++        // The place within reach whose first half best matches how the last window carries on:
++        // coarse, then fine around the best.
++        const int64_t lo = std::max(pi - ST_D, g_st.in_base), hi = pi + ST_D;
++        auto score = [&](int64_t at, int step) {
++            double xy = 0, xx = 1e-3;
++            for (int i = 0; i < ST_HS; i += step) {
++                const double x = mono(at + i), y = mono(cont + i);
++                xy += x * y;
++                xx += x * x;
++            }
++            return xy / std::sqrt(xx);
++        };
++        double best = -1e300;
++        for (int64_t at = lo; at <= hi; at += 4) {
++            const double s = score(at, 4);
++            if (s > best) { best = s; q = at; }
++        }
++        const int64_t c = q;
++        best = -1e300;
++        for (int64_t at = std::max(lo, c - 3); at <= std::min(hi, c + 3); at++) {
++            const double s = score(at, 2);
++            if (s > best) { best = s; q = at; }
++        }
++    } else {
++        q = std::max(pi, g_st.in_base);
++    }
++    const float* x = in + 2 * (size_t)(q - g_st.in_base);
++    for (int i = 0; i < ST_N; i++) {
++        g_st.acc[2 * i] += g_hann[i] * x[2 * i];
++        g_st.acc[2 * i + 1] += g_hann[i] * x[2 * i + 1];
++    }
++    g_st.out.insert(g_st.out.end(), g_st.acc, g_st.acc + 2 * ST_HS);
++    std::memmove(g_st.acc, g_st.acc + 2 * ST_HS, sizeof(float) * 2 * ST_HS);
++    std::fill(g_st.acc + 2 * ST_HS, g_st.acc + 2 * ST_N, 0.f);
++    g_st.prev = q;
++    g_st.p = exact ? (double)(q + ST_HS) : g_st.p + tempo * ST_HS;
++    // Drop the input no window can reach again.
++    const int64_t keep = std::min<int64_t>((int64_t)g_st.p - ST_D, q + ST_HS);
++    if (keep - g_st.in_base > 4096) {
++        g_st.in.erase(g_st.in.begin(), g_st.in.begin() + 2 * (size_t)(keep - g_st.in_base));
++        g_st.in_base = keep;
++    }
++    return true;
++}
++
++static void st_render(int16_t* out, int frames) {
++    static const bool init = [] {
++        for (int i = 0; i < ST_N; i++) g_hann[i] = (float)(0.5 - 0.5 * std::cos(2.0 * 3.14159265358979 * i / ST_N));
++        return true;
++    }();
++    (void)init;
++    const size_t cushion = ring_cushion();
++    size_t ring_count;
++    uint64_t pushed;
++    {
++        std::lock_guard<std::mutex> lk(g_ring_mutex);
++        const size_t cap = g_ring.size() / 2;
++        if (g_ring_count > ring_limit()) {  // this side stalled: back to the cushion once
++            const size_t drop = g_ring_count - cushion;
++            g_ring_r = (g_ring_r + drop) % cap;
++            g_ring_count -= drop;
++        }
++        ring_count = g_ring_count;
++        pushed = g_pushed_total;
++    }
++    const double dt = (double)frames / OUT_RATE;
++    // How fast the guest is delivering against real time (half a second's smoothing: its
++    // blocks come in bursts), and how much is in hand (150 ms).
++    const double delivered = (double)(pushed - g_st.pushed_seen);
++    g_st.pushed_seen = pushed;
++    const double held = (double)ring_count + std::max(0.0, (double)st_in_end() - g_st.p);
++    if (g_ring_filling && held >= cushion) {
++        g_ring_filling = false;
++        g_st.fill = held;
++        st_restart();
++    } else if (!g_ring_filling) {
++        // A ratio of the smoothed sums: a burst counts in full, not clipped as a ratio per call would be.
++        const double a = 1 - std::exp(-dt / 0.5);
++        g_st.got += (delivered - g_st.got) * a;
++        g_st.due += (dt * DMA_RATE - g_st.due) * a;
++        g_st.rate = g_st.due > 0 ? g_st.got / g_st.due : 1.0;
++        g_st.fill += (held - g_st.fill) * (1 - std::exp(-dt / 0.15));
++        g_stat_min_fill = std::min(g_stat_min_fill, (size_t)held);
++    }
++    // Play at the rate it comes in, steered back towards the cushion. Near full speed --
++    // where the guest's bursts alone move the estimate a few percent -- it is not stretched
++    // at all: the resampler takes the half percent either side (a pitch change too small to
++    // hear), as with the stretch off, and the samples come through untouched. Stretching
++    // starts below 97% and stops above 98.5%.
++    const double speed = std::clamp(g_st.rate + 0.5 * (g_st.fill - (double)cushion) / (double)cushion, ST_MIN, ST_MAX);
++    if (speed < 0.97) g_st.stretching = true;
++    else if (speed > 0.985) g_st.stretching = false;
++    const double trim = std::clamp(speed, 0.995, 1.005);
++    const double tempo = g_st.stretching ? speed / trim : 1.0;
++    const double step = (double)DMA_RATE / OUT_RATE * trim;
++    static const bool stats = getenv("GCN_AXSTATS") != nullptr;
++    static int calls;
++    if (stats && ++calls % 400 == 0)
++        fprintf(stderr, "[ring] fill=%.0f rate=%.3f speed=%.3f%s underruns=%d\n", held, g_st.rate, speed,
++                g_st.stretching ? " (stretching)" : "", g_stat_underruns);
++    for (int i = 0; i < frames; i++) {
++        size_t avail = g_st.out.size() / 2 - g_st.out_pos;
++        while (!g_ring_filling && avail < 2) {
++            if (!st_hop(tempo)) {
++                // Dry: let the last window fade out, then silence until the cushion is back.
++                g_st.out.insert(g_st.out.end(), g_st.acc, g_st.acc + 2 * ST_HS);
++                std::fill(std::begin(g_st.acc), std::end(g_st.acc), 0.f);
++                g_ring_filling = true;
++                g_stat_underruns++;
++            }
++            avail = g_st.out.size() / 2 - g_st.out_pos;
++        }
++        int32_t l = 0, r = 0;
++        if (avail >= 2) {
++            const float* a = &g_st.out[2 * g_st.out_pos];
++            const float f = (float)g_dma_pos;
++            l = (int32_t)std::lrint(std::clamp(a[0] * (1 - f) + a[2] * f, -32768.f, 32767.f));
++            r = (int32_t)std::lrint(std::clamp(a[1] * (1 - f) + a[3] * f, -32768.f, 32767.f));
++            g_dma_pos += step;
++            while (g_dma_pos >= 1.0 && g_st.out.size() / 2 - g_st.out_pos > 1) {
++                g_dma_pos -= 1.0;
++                g_st.out_pos++;
++            }
++        }
++        out[2 * i] = (int16_t)l;
++        out[2 * i + 1] = (int16_t)r;
++    }
++    if (g_st.out_pos > 4096) {
++        g_st.out.erase(g_st.out.begin(), g_st.out.begin() + 2 * g_st.out_pos);
++        g_st.out_pos = 0;
++    }
++}
++
+ // ---- Mix one buffer ----
+ //
+ // Called from the backend's device callback, so it runs on an audio thread with a
+@@ -169,7 +387,9 @@ void audio_render(int16_t* out, int frames) {
+     g_cb_stamp = audio_now_ms();
+     g_cb_phase = 1;
+     // DMA part: resample 32k -> 48k
+-    {
++    if (g_stretch_on) {
++        st_render(out, frames);
++    } else {
+         std::lock_guard<std::mutex> lk(g_ring_mutex);
+         size_t cap = g_ring.size() / 2;
+         // Far too much buffered means this side stalled. Cut back to the cushion once,
+diff --git a/runtime/main.cpp b/runtime/main.cpp
+index c236aac..90ae6dc 100644
+--- a/runtime/main.cpp
++++ b/runtime/main.cpp
+@@ -144,6 +144,7 @@ static void on_fault(const void* fault_addr, int code) {
+ }
+ 
+ bool audio_open();
++void audio_set_stretch(bool on);
+ 
+ // ---------------------------------------------------------------------------
+ // Input: keyboard + first game controller -> GC pad 1, and controls.txt (input_map.h)
+@@ -396,6 +397,10 @@ int main(int argc, char** argv) {
+     clock_set_catchup(false);  // the game's NO_CATCHUP; GCN_CATCHUP overrides it
+ #endif
+     if (const char* e = getenv("GCN_FIFO_BP_RELEASE")) gx::set_overflow_breakpoint_release(atoi(e) != 0);
++#ifdef GCN_DEFAULT_AUDIO_STRETCH
++    audio_set_stretch(true);  // the game's AUDIO_STRETCH; GCN_AUDIO_STRETCH=0 overrides it
++#endif
++    if (const char* e = getenv("GCN_AUDIO_STRETCH")) audio_set_stretch(atoi(e) != 0);
+ #ifdef GCN_DEFAULT_TOKEN_DELAY_US
+     gx::set_token_delay_us(GCN_DEFAULT_TOKEN_DELAY_US);  // GCN_GX_TOKEN_DELAY_US overrides it
+ #endif
 -- 
 2.56.1.windows.1
 

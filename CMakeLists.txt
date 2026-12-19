@@ -43,6 +43,7 @@ gcn_add_game(
   # picture: the race's projection is 4:3 wider), 0 when Normal.
   WIDESCREEN_WORD 0x804D222C 2
   FIFO_BP_RELEASE
+  AUDIO_STRETCH
   # Nintendo's labels, not the GameCube's positions: the Switch's A is the pad's A. The
   # four grabs are on the shoulders: ZL is the pad's Z, ZR presses L and R together (the
   # game's fourth grab); the riding layout itself is in tools/disc_files.py.
