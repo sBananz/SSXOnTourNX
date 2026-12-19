@@ -27,6 +27,7 @@ ICONS = {
     0x81dc0d646bd44b0b: ("B", (32, 32)),  # the red B
     0xf7100d75849db439: ("X", (32, 32)),  # the grey X
     0xa5f1be6676a168de: ("Y", (32, 32)),  # the grey Y
+    0x34be14b817d2269c: ("R", (32, 32)),  # the grey R shoulder (the map's Past Events)
 }
 
 # Pictures inside a sheet of them, replaced as a patch (<hash>@x,y,w,h.rgba): only that

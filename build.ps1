@@ -16,4 +16,5 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 # reads disc_files/ and textures/ from its working directory).
 python tools/disc_files.py "$PSScriptRoot\SSX On Tour.iso" disc_files
 python tools/button_icons.py textures
+python tools/pad_pictures.py textures "$PSScriptRoot\SSX On Tour.iso"
 if ($LASTEXITCODE -ne 0) { Write-Warning "no button prompts: pip install pillow" }

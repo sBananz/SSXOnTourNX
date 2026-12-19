@@ -35,8 +35,19 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
   the code-drawn menus' back moved from Y to B.
 - Button prompts are 32x32 textures (green A, red B, grey X and Y). `tools/button_icons.py`
   draws Switch buttons at 4x into `textures/<hash>.rgba`, which the runtime swaps in.
-  Hashes come from `GCN_TEXDUMP` (tex_<id>_<hash>.png). Z, L, R and Start icons not yet
-  seen in a dump.
+  Hashes come from `GCN_TEXDUMP` (tex_<id>_<hash>.png). The map's grey R (Past Events) is
+  drawn as the Switch's R; Z, L and Start icons not yet seen in a dump.
+- The GameCube controller pictures are the user's Pro Controller art (`art/pro_controller.png`,
+  from the SSX 3 port), placed by `tools/pad_pictures.py`. The lessons' pad is three tiles
+  (found with `GCN_DRAWLOG`); their pointer (an 8x2 texture stretched from the label to the
+  GameCube button) is hidden, since the Switch's face buttons are not where the GameCube's
+  were, and the lesson texts name the Switch buttons instead (`feamer.loc`, rewritten by
+  `tools/disc_files.py`: the LOCL string chunk keeps its size so LOCT after it stays put).
+  The Controls screen draws its callout lines with an 8x2 texture too: made clear, and the
+  lines drawn again from each label to the Switch button doing that job, on the screen's
+  paper backing (read from the disc: `controlsetup.gsh`, RefPack in `screens.viv`) and on
+  the pad where they cross it. Where the textures land on screen was measured by replacing
+  them with marker grids (`PAD_TO_PAPER`); `GCN_TEXDUMP_ALPHA=1` dumps with the alpha.
 - The race HUD's prompts are cells of one 256x256 sheet (57dd34af389687ed): the recover
   prompt's red B (now drawn as Y, recovering being Y) and the monster-trick C stick (now the
   right stick). They are patched as rectangles (`<hash>@x,y,w,h.rgba`, PATCHES in the tool),

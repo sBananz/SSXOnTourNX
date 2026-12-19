@@ -91,10 +91,61 @@ def controls(text):
     return t
 
 
+# The riding hints of the tutorial lessons and loading screens name the GameCube's buttons:
+# each is renamed to the Switch button that now does that job (the layout above). Only
+# strings naming one of these buttons are touched, and there must be HINTS of them.
+BUTTON_NAMES = {"A": "B", "B": "Y", "X": "A", "Y": "ZL"}
+HINTS = 8
+BUTTON = re.compile(r"\b([ABXY])([\xa0 ])Button")
+STICK = re.compile(r"Control([\xa0 ])Stick")
+
+
+def text(data):
+    """data/locale/feamer.loc: a LOCH header, then a LOCL chunk of string offsets (from the
+    chunk's start) and the UTF-16 strings they point at."""
+    loch = struct.unpack("<I", data[4:8])[0]
+    if data[:4] != b"LOCH" or data[loch:loch + 4] != b"LOCL":
+        raise SystemExit("feamer.loc: not the expected string table")
+    size, _, count = struct.unpack("<III", data[loch + 4:loch + 16])
+    offs = struct.unpack("<%dI" % count, data[loch + 16:loch + 16 + 4 * count])
+    strings = {}
+    for o in sorted(set(offs)):
+        a = loch + o
+        e = a
+        while data[e:e + 2] != b"\0\0":
+            e += 2
+        strings[o] = data[a:e].decode("utf-16-le")
+    hints = 0
+    for o, t in strings.items():
+        new = BUTTON.sub(lambda m: BUTTON_NAMES[m.group(1)] + m.group(2) + "Button", t)
+        new = STICK.sub(lambda m: "Left" + m.group(1) + "Stick", new)
+        if new != t:
+            strings[o] = new
+            hints += BUTTON.search(t) is not None
+    if hints != HINTS:
+        raise SystemExit("feamer.loc: %d riding hints name a button, expected %d" % (hints, HINTS))
+    # Laid out again in the same order, the offsets following.
+    body = bytearray()
+    moved = {}
+    first = 16 + 4 * count
+    for o in sorted(strings):
+        moved[o] = first + len(body)
+        body += strings[o].encode("utf-16-le") + b"\0\0"
+    # The chunk keeps its size, padded, so the one after it (LOCT, the strings' names) stays put.
+    if first + len(body) > size:
+        raise SystemExit("feamer.loc: the renamed strings do not fit")
+    chunk = struct.pack("<4sIII", b"LOCL", size, 0, count)
+    chunk += struct.pack("<%dI" % count, *[moved[o] for o in offs]) + body
+    chunk += bytes(size - len(chunk))
+    return data[:loch] + chunk + data[loch + size:]
+
+
 EDITS = {
     "data/config/input.cfg": controls,
     "data/config/input2.cfg": controls,
+    "data/locale/feamer.loc": text,
 }
+TEXT_EDITS = {"data/config/input.cfg", "data/config/input2.cfg"}  # edited as Latin-1 text
 
 
 def main():
@@ -107,10 +158,15 @@ def main():
             off, size = files[path]
             f.seek(off)
             data = f.read(size)
-            new = edit(data.decode("latin-1")).encode("latin-1")
+            if path in TEXT_EDITS:
+                new = edit(data.decode("latin-1")).encode("latin-1")
+                pad = b" "
+            else:
+                new = edit(data)
+                pad = b"\0"
             if len(new) > size:
                 raise SystemExit("%s: %d bytes, longer than the disc's %d" % (path, len(new), size))
-            new += b" " * (size - len(new))
+            new += pad * (size - len(new))
             dst = os.path.join(out, *path.split("/"))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             with open(dst, "wb") as o:

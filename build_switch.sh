@@ -76,4 +76,5 @@ cp build-switch/ssxot.nro dist/switch/ssxot/
 ISO_PY="$ISO"; command -v cygpath >/dev/null && ISO_PY="$(cygpath -w "$ISO")"  # for a Windows python
 python tools/disc_files.py "$ISO_PY" dist/switch/ssxot/disc_files
 python tools/button_icons.py dist/switch/ssxot/textures || echo "no button prompts: pip install pillow"
+python tools/pad_pictures.py dist/switch/ssxot/textures "$ISO_PY" || echo "no controller pictures: pip install pillow numpy"
 echo "built dist/switch/ssxot/ssxot.nro"
