@@ -18,3 +18,7 @@ textures/
 
 # Release backups: builds contain the game, never commit
 backups/
+
+# Runs from the repository root: their log, and input recordings (benchmarks live here)
+/log.txt
+/saves/

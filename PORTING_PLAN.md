@@ -9,10 +9,14 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
       of .text), SDK functions named by pattern (`tools/find_sdk.py`, `recomp/names.txt`).
 - [x] Step 2: PC build. Boots, menus, races (Elise, Alpine Assault) play through; a long
       session ran clean after the module-binding fix.
-- [~] Step 3: Switch build. `build_switch.sh` makes dist/switch/ssxot/ssxot.nro (devkitPro in
+- [x] Step 3: Switch build. `build_switch.sh` makes dist/switch/ssxot/ssxot.nro (devkitPro in
       Docker, GL ES 3.2 on Mesa). Runs on hardware: menus, races, Switch controls and prompts.
-      A heavy Quick Play race runs at about 13 fps (see Speed).
-- [ ] Step 4: stock-clock performance, saves, 16:9, audio check, installer/release.
+- [~] Step 4: release. v0.9.0 published 2026-12-19 (github.com/sBananz/SSXOnTourNX, web installer
+      sBananz/SSXOnTourNX-installer, which repeats `tools/disc_files.py` and `pad_pictures.py` in
+      JavaScript, byte for byte). Done: 16:9 (the game's own widescreen, default on), saves,
+      audio (native output, time stretch). Left for 1.0: the heaviest race seconds drop to ~23
+      fps (see Speed); exiting the game also closes the launcher; Z, L and Start prompts not yet
+      seen in a dump; USA disc only.
 
 ## Game-specific mechanisms
 - Virtual memory: the game pages a 24 MB window (0x7E000000-0x7F7FFFFF) through ARAM
