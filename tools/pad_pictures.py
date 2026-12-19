@@ -231,6 +231,9 @@ def callouts(s, t):
 # The shoulder buttons' outlines in the art, which a line to another button passes behind
 # (the round buttons by their EDGE).
 SHOULDERS = {"L": (172, 72, 338, 112), "R": (542, 72, 708, 112), "ZL": (188, 22, 322, 62), "ZR": (558, 22, 692, 62)}
+# Lines drawn over the other buttons instead: R's label is above ZR, so its line crosses ZR,
+# and broken there it reads as going behind the picture.
+OVER = {"R"}
 
 
 def draw_lines(im, lines, width, to_texels=None, art_at=None):
@@ -255,7 +258,7 @@ def draw_lines(im, lines, width, to_texels=None, art_at=None):
             d.line([tuple(a * f), tuple(b * f)], fill=255, width=round(w))
         for p in pts:  # round ends and joins
             d.ellipse((p[0] * f - w / 2, p[1] * f - w / 2, p[0] * f + w / 2, p[1] * f + w / 2), fill=255)
-        if art_at:
+        if art_at and button not in OVER:
             s, t = art_at
             for other, (x, y) in PRO.items():
                 if other == button:

@@ -48,6 +48,13 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
   paper backing (read from the disc: `controlsetup.gsh`, RefPack in `screens.viv`) and on
   the pad where they cross it. Where the textures land on screen was measured by replacing
   them with marker grids (`PAD_TO_PAPER`); `GCN_TEXDUMP_ALPHA=1` dumps with the alpha.
+- The memory card messages (`mcamer.loc`, and the autosave ones in `feamer.loc`) are
+  reworded as a Switch game words them (`SAVE_TEXT` in `tools/disc_files.py`): system
+  memory, "do not turn off the console". A .loc's strings each end in two null characters
+  (an empty one in one); laid out otherwise, the game went another way.
+- Text changes change the back-edge count of the game's text code, i.e. virtual time: a
+  session replays exactly only with the disc files it was recorded with. Recordings before
+  2026-12-19 used the control scripts alone (kept in `build-switch/disc_files_2026-12-19`).
 - The race HUD's prompts are cells of one 256x256 sheet (57dd34af389687ed): the recover
   prompt's red B (now drawn as Y, recovering being Y) and the monster-trick C stick (now the
   right stick). They are patched as rectangles (`<hash>@x,y,w,h.rgba`, PATCHES in the tool),
