@@ -75,6 +75,24 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
   in the generated functions (so guest registers can stay in host registers) changed
   nothing measurable (13.2). Next: what the generated code does per instruction (CR and
   XER updates, the clock count at back edges, float conversions).
+- 2026-12-19, race of saves/inputs/20261214-100441 (frames 5600-7380): 29.3 fps unpaced,
+  slowest tenth of seconds 23 fps, 45% of seconds under 30. The slow seconds are the ones
+  with the most guest work (above ~195k back-edges a frame), not hitches; the guest CPU is
+  busy the whole race. Tried for those drops, none usable:
+  - Draw detail: the visual-effects debug menu's toggles are live words from `0x803CCC0C`
+    (built by `fn_8018DE5C`). Turning everything off saves only ~22% in the heavy seconds;
+    meshes alone 12%, terrain patches 5% (and the slope's snow surface disappears),
+    emitters 2%, the rest ~0. Its "Far Plane" is the fog's; no draw distance found.
+  - "AI Frames per Render Frame" (`0x803CCC0C`): no effect.
+  - Clock catch-up (`GCN_CATCHUP=1`): the main loop (`fn_801FF008`) steps in 60 Hz ticks and
+    can take several per frame, but on the Switch heavy moments got fewer frames (17-20)
+    and still some slow motion.
+  - The music decoder on another core (worker copies of its call graph, validated and
+    committed at an interrupt): guest work per frame dropped ~15%, but the worker is slower
+    than the guest's own code would be, so the game waits for it; waking it later freezes
+    the race start (the music buffer never fills).
+  - Every remaining hot function is ~1-2% of the main thread (the top one, a per-vertex
+    lighting loop in `fn_8023083C`).
 
 ## Reproducing
 1. `tools/setup.sh` (gcn-recomp + patch), put `SSX On Tour.iso` (GXOE69) in the root.
