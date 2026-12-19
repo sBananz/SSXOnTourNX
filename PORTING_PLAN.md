@@ -51,7 +51,7 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
 - The memory card messages (`mcamer.loc`, and the autosave ones in `feamer.loc`) are
   reworded as a Switch game words them (`SAVE_TEXT` in `tools/disc_files.py`): system
   memory, "do not turn off the console". A .loc's strings each end in two null characters
-  (an empty one in one); laid out otherwise, the game went another way.
+  (an empty one in one), which the rewriter keeps: an unchanged table comes out as the disc's.
 - Text changes change the back-edge count of the game's text code, i.e. virtual time: a
   session replays exactly only with the disc files it was recorded with. Recordings before
   2026-12-19 used the control scripts alone (kept in `build-switch/disc_files_2026-12-19`).
