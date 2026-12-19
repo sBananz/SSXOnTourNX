@@ -28,6 +28,12 @@ ICONS = {
     0xf7100d75849db439: ("X", (32, 32)),  # the grey X
     0xa5f1be6676a168de: ("Y", (32, 32)),  # the grey Y
     0x34be14b817d2269c: ("R", (32, 32)),  # the grey R shoulder (the map's Past Events)
+    # The rest of the menus' icon set (screens.viv, cafe/artAssets/NGC/icons/*.big), not yet
+    # seen on screen but replaced all the same: Z, Start and the two sticks.
+    0xbf44a2616ada2de2: ("ZL", (64, 32)),  # the purple Z (l2 and r2 are the same picture)
+    0x9ad8e1445cb71c54: ("+", (16, 16)),  # the grey Start
+    0x5d5ca150471fff12: ("LS", (64, 64)),  # the Control Stick
+    0x8d3019907748347d: ("RS", (64, 64)),  # the yellow C stick
 }
 
 # Pictures inside a sheet of them, replaced as a patch (<hash>@x,y,w,h.rgba): only that
@@ -38,6 +44,9 @@ PATCHES = {
     # pad's Y now (data/config/input.cfg via tools/disc_files.py) -- and the C stick of
     # the monster-trick prompt, which the Switch's right stick works.
     0x57dd34af389687ed: [("Y", (42, 34, 30, 30)), ("RS", (114, 34, 42, 42))],
+    # The menus' L shoulder: the button in the top left of a 64x64 texture, the rest of it
+    # all but clear.
+    0x4b6d1ede15d46bdf: [("L", (0, 0, 32, 32))],
 }
 
 FONTS = ["arialbd.ttf", "C:/Windows/Fonts/arialbd.ttf", "DejaVuSans-Bold.ttf",
@@ -69,7 +78,7 @@ def draw(button, w, h):
     d = ImageDraw.Draw(im)
     dark, rim, white = (40, 40, 44, 255), (235, 235, 235, 255), (255, 255, 255, 255)
     m = int(min(W, H) * S * 0.06)
-    if button == "RS":  # a stick seen from above: a ridged cap with R on it
+    if button in ("LS", "RS"):  # a stick seen from above: a ridged cap with L or R on it
         side = min(W, H) * S - 2 * m
         x0, y0 = (W * S - side) // 2, (H * S - side) // 2
         box = (x0, y0, x0 + side, y0 + side)
@@ -79,7 +88,7 @@ def draw(button, w, h):
         ring = side * 0.2
         d.ellipse((box[0] + ring, box[1] + ring, box[2] - ring, box[3] - ring), outline=(120, 120, 126, 255),
                   width=max(2, side // 22))
-        centred_text(d, box, "R", int(side * 0.4), white)
+        centred_text(d, box, button[0], int(side * 0.4), white)
         return im.resize((W, H), Image.LANCZOS)
     if button in ("A", "B", "X", "Y", "+", "-"):
         side = min(W, H) * S - 2 * m

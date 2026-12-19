@@ -15,8 +15,8 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
       sBananz/SSXOnTourNX-installer, which repeats `tools/disc_files.py` and `pad_pictures.py` in
       JavaScript, byte for byte). Done: 16:9 (the game's own widescreen, default on), saves,
       audio (native output, time stretch). Left for 1.0: the heaviest race seconds drop to ~23
-      fps (see Speed); exiting the game also closes the launcher; Z, L and Start prompts not yet
-      seen in a dump; USA disc only.
+      fps (see Speed); USA disc only. (Closing the game closes the launcher too, as for any
+      title-override homebrew: HOME > Close ends the title before the program can act.)
 
 ## Game-specific mechanisms
 - Virtual memory: the game pages a 24 MB window (0x7E000000-0x7F7FFFFF) through ARAM
@@ -40,7 +40,10 @@ xboxrecomp; the Switch shell, builder and installer workflow follow SSX3NX.
 - Button prompts are 32x32 textures (green A, red B, grey X and Y). `tools/button_icons.py`
   draws Switch buttons at 4x into `textures/<hash>.rgba`, which the runtime swaps in.
   Hashes come from `GCN_TEXDUMP` (tex_<id>_<hash>.png). The map's grey R (Past Events) is
-  drawn as the Switch's R; Z, L and Start icons not yet seen in a dump.
+  drawn as the Switch's R. The whole icon set is `screens.viv` > `cafe/artAssets/NGC/icons/`
+  (one CI8 texture per .big; the runtime's hash of each computed offline matched the five in
+  use): its L, Z, Start and two sticks are replaced too, though no recorded session has shown
+  them (three long replays dumped ~2000 textures: only A, B, X, Y among the small ones).
 - The GameCube controller pictures are the user's Pro Controller art (`art/pro_controller.png`,
   from the SSX 3 port), placed by `tools/pad_pictures.py`. The lessons' pad is three tiles
   (found with `GCN_DRAWLOG`); their pointer (an 8x2 texture stretched from the label to the
